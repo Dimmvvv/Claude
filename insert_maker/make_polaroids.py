@@ -96,7 +96,7 @@ def st_caption(card, c, txt, full=None):
     """Подпись в духе титров «Очень странных дел»: контрастная антиква заглавными, красная, с разрядкой.
     full — полный текст, по нему центрируется (чтобы печатающийся текст не ездил)."""
     w = card.width; d = ImageDraw.Draw(card)
-    size = round(0.115 * w); sp = 0.06 * size
+    size = round(c.get("caption_scale", 0.115) * w); sp = 0.06 * size
     fo = lambda ch: _st_font(size, mi.is_cyr(ch))
     full = (full or txt).upper(); txt = txt.upper()
     tw = sum(fo(ch).getlength(ch) for ch in full) + sp * (len(full) - 1)
@@ -194,6 +194,17 @@ def caption_at(c, u):
 
 def make_card(c):
     w = int(c["w"])
+    if c.get("frame") == "none":                         # просто фото: квадрат, скруглённые углы, без поляроида и подписи
+        photo = Image.open(c["img"]).convert("RGB")
+        if c.get("crop"):
+            photo = photo.crop(tuple(c["crop"]))
+        side = min(photo.size); ox, oy = (photo.width - side) // 2, (photo.height - side) // 2
+        photo = photo.crop((ox, oy, ox + side, oy + side)).resize((w, w), Image.LANCZOS).convert("RGBA")
+        m = Image.new("L", (w * 3, w * 3), 0)
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, w * 3 - 1, w * 3 - 1], radius=int(w * 3 * c.get("radius", 0.04)), fill=255)
+        photo.putalpha(m.resize((w, w), Image.LANCZOS))
+        c["_cap_y"] = w
+        return photo
     side = round(0.06 * w); top = side; bottom = round(0.24 * w)
     pw = w - 2 * side; ph = round(pw * c.get("aspect", 1.0))
     photo = Image.open(c["img"]).convert("RGB")
@@ -408,7 +419,7 @@ def build(cfg, bg_img):
             w2, h2 = max(2, round(ci.width * s)), max(2, round(ci.height * s))
             if s != 1:
                 ci = ci.resize((w2, h2), Image.LANCZOS)
-            ci = ci.rotate(ang, Image.BICUBIC, expand=True)
+            ci = smooth_rotate(ci, ang)
             op = M.ease_out(u / c["fade"]) if c.get("fade") else 1.0   # прозрачность не пружинит
             if op < 1:
                 ci.putalpha(ci.getchannel("A").point(lambda v: int(v * op)))
@@ -428,6 +439,15 @@ def build(cfg, bg_img):
         return out
 
     return frame
+
+
+def smooth_rotate(im, ang, ss=2, pad=4):
+    """Поворот без «лесенки» по краю: прозрачная рамка (есть куда сглаживать) + поворот на 2× и обратно."""
+    if abs(ang) < 0.01:
+        return im
+    big = Image.new("RGBA", (im.width + 2 * pad, im.height + 2 * pad), (0, 0, 0, 0)); big.paste(im, (pad, pad))
+    big = big.resize((big.width * ss, big.height * ss), Image.BICUBIC).rotate(ang, Image.BICUBIC, expand=True)
+    return big.resize((max(2, big.width // ss), max(2, big.height // ss)), Image.LANCZOS)
 
 
 _F = None
@@ -462,6 +482,22 @@ def _render(t):
     return _F(t).tobytes()
 
 
+_FB = _FW = None
+
+
+def _init_alpha(cfg):
+    global _FB, _FW
+    _FB = build(cfg, Image.new("RGB", (W, H), (0, 0, 0)))
+    _FW = build(cfg, Image.new("RGB", (W, H), (255, 255, 255)))
+
+
+def _render_alpha(t):
+    b = np.asarray(_FB(t), np.float32); w = np.asarray(_FW(t), np.float32)
+    a = np.clip(1 - (w - b).mean(axis=2, keepdims=True) / 255, 0, 1)
+    rgb = np.where(a > 0.004, b / np.maximum(a, 1e-3), 0)
+    return np.concatenate([np.clip(rgb, 0, 255), a * 255], axis=2).astype(np.uint8).tobytes()
+
+
 def main():
     cfg = json.load(open(sys.argv[1], encoding="utf-8"))
     T = cfg["duration"]
@@ -477,6 +513,18 @@ def main():
             print("->", p, f"t={t:.2f}")
         return
     n = int(round(T * FPS))
+    if "--alpha" in sys.argv:                                     # MOV ProRes 4444 с прозрачностью, без хромакея
+        out = os.path.splitext(cfg["out"])[0] + "_alpha.mov"
+        ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}",
+                               "-r", str(FPS), "-i", "-", "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le",
+                               "-alpha_bits", "16", out], stdin=subprocess.PIPE)
+        from multiprocessing import Pool
+        with Pool(4, initializer=_init_alpha, initargs=(cfg,)) as pool:
+            for buf in pool.imap(_render_alpha, [k / FPS for k in range(n)], chunksize=4):
+                ff.stdin.write(buf)
+        ff.stdin.close(); ff.wait()
+        print(f"{n}/{n} -> {out}")
+        return
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
                            "-pix_fmt", "yuv420p", "-movflags", "+faststart", cfg["out"]], stdin=subprocess.PIPE)

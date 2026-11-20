@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- 15 · Post card — карточка поста проявляется, аватар выпрыгивает, имя проявляется из размытия, текст — по словам.
+     Motion-faithful, Apple restyle. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"name","type":"string","label":"Имя","default":"Иван Петров"},
+  {"id":"handle","type":"string","label":"Ник","default":"@ivan.petrov"},
+  {"id":"post","type":"string","label":"Текст поста","default":"Это пример карточки поста. Меняйте текст, имя и аватар — анимация подстроится сама ✨"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: var(--bg-soft); }
+  .card { position: absolute; left: 70px; right: 70px; top: 700px; background: #fff; border-radius: 52px; padding: 54px 56px 46px;
+          box-shadow: 0 2px 8px rgba(0,0,0,.05), 0 30px 80px rgba(0,0,0,.12); }
+  .hd { display: flex; align-items: center; gap: 28px; }
+  .av { width: 124px; height: 124px; border-radius: 50%; flex: none; background: linear-gradient(150deg, #a6d4ff, #0071e3); display: grid; place-items: center; color: #fff; }
+  .av .icon { width: 62%; height: 62%; display: block; }
+  .nm { position: relative; height: 110px; flex: 1; }
+  .name { position: absolute; top: 4px; display: flex; align-items: center; gap: 12px; font-size: 46px; font-weight: 700; letter-spacing: -.8px; }
+  .name .icon { width: 44px; height: 44px; color: var(--blue); display: block; }
+  .handle { position: absolute; top: 62px; font-size: 36px; color: var(--ink-3); }
+  .post { margin-top: 36px; font-size: 50px; line-height: 1.28; letter-spacing: -.5px; }
+  .post span { display: inline-block; white-space: pre; }
+  .meta { margin-top: 36px; font-size: 32px; color: var(--ink-3); } .meta b { color: var(--blue); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="5" data-width="1080" data-height="1920">
+  <div class="card" id="card">
+    <div class="hd"><div class="av" id="av"><span class="icon" data-icon="user"></span></div>
+      <div class="nm"><div class="name" id="name"><span data-var-text="name">Иван Петров</span><span class="icon" id="badge" data-icon="badge"></span></div>
+        <div class="handle" id="handle" data-var-text="handle">@ivan.petrov</div></div></div>
+    <div class="post" id="post" data-var-text="post">Это пример карточки поста. Меняйте текст, имя и аватар — анимация подстроится сама ✨</div>
+    <div class="meta">12:30 · 6 нояб. 2026 · <b>iPhone</b></div>
+  </div>
+</div>
+<script>
+  fillIcons();
+  const post = document.getElementById('post');
+  post.innerHTML = post.textContent.split(/(\s+)/).map(w => w.trim() ? `<span>${w}</span>` : w).join('');
+  // Reference (ms): card fades/settles 0–130, avatar 133–270, name+handle from blur 230–400, badge 366, words 433–830; exit 4550–4750
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#card', { opacity: 0, scale: .94, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: .3, ease: 'power3.out' }, 0)
+    .fromTo('#av', { scale: 0 }, { scale: 1, duration: .3, ease: 'back.out(2.2)' }, .13)
+    .fromTo('#name', { opacity: 0, y: 14, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .22, ease: 'power2.out' }, .23)
+    .fromTo('#handle', { opacity: 0, y: -26, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .24, ease: 'power2.out' }, .25)
+    .fromTo('#badge', { scale: 0 }, { scale: 1, duration: .28, ease: 'back.out(3)' }, .37)
+    .fromTo('#post span', { opacity: 0, color: '#c7c7cc' }, { opacity: 1, color: '#1d1d1f', duration: .22, ease: 'power1.out', stagger: .04 }, .43)
+    .to('#card', { opacity: 0, scale: .97, filter: 'blur(4px)', duration: .22, ease: 'power2.in' }, 4.55)
+    .set({}, {}, 5);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

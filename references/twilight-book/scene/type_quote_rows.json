@@ -1,0 +1,20 @@
+[
+  {
+    "start": 881,
+    "baseline": 185,
+    "english_end": 1303,
+    "russian_end": 1253
+  },
+  {
+    "start": 85,
+    "baseline": 250,
+    "english_end": 1274,
+    "russian_end": 1218
+  },
+  {
+    "start": 85,
+    "baseline": 314,
+    "english_end": 1023,
+    "russian_end": 940
+  }
+]

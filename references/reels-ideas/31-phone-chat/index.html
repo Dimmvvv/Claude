@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- 31 · Phone chat — переписка внутри iPhone: пустой пузырь появляется, растягивается под текст, слова проявляются;
+     в конце реакция ❤️ на последнее сообщение. Motion-faithful, Apple Messages look. Edit MSGS. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"contact","type":"string","label":"Контакт","default":"Анна"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: #f2f2f4; }
+  .ph { position: absolute; left: 150px; top: 170px; width: 780px; height: 1580px; border-radius: 120px; background: #1c1c1e; padding: 18px;
+        box-shadow: 0 50px 120px rgba(0,0,0,.25); }
+  .scr { position: relative; width: 100%; height: 100%; border-radius: 104px; overflow: hidden; background: #fff; }
+  .di { position: absolute; left: 50%; top: 24px; width: 200px; height: 56px; margin-left: -100px; border-radius: 30px; background: #000; z-index: 3; }
+  .sb { position: absolute; left: 70px; right: 60px; top: 34px; display: flex; justify-content: space-between; font-size: 30px; font-weight: 600; }
+  .hd { position: absolute; left: 0; right: 0; top: 100px; height: 150px; border-bottom: 1px solid #e5e5ea; text-align: center; background: rgba(249,249,251,.95); z-index: 2; }
+  .hd .av { width: 74px; height: 74px; border-radius: 50%; margin: 10px auto 6px; background: linear-gradient(150deg,#ffc56b,#ff9f0a); display: grid; place-items: center; color: #fff; }
+  .hd .av .icon { display: block; width: 60%; height: 60%; } .hd b { font-size: 26px; font-weight: 500; }
+  .feed { position: absolute; left: 30px; right: 30px; top: 290px; }
+  .m { position: absolute; max-width: 520px; padding: 18px 28px; border-radius: 36px; font-size: 32px; line-height: 1.3; letter-spacing: -.2px; }
+  .m.in { left: 0; background: #e9e9eb; color: #000; } .m.out { right: 0; background: #0a84ff; color: #fff; }
+  .m .w { display: inline-block; white-space: pre; }
+  .re { position: absolute; right: -18px; bottom: -26px; width: 64px; height: 64px; border-radius: 50%; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.15);
+        display: grid; place-items: center; font-size: 34px; }
+  .day { position: absolute; left: 0; right: 0; top: 260px; text-align: center; font-size: 24px; color: #8e8e93; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1080" data-height="1920">
+  <div class="ph"><div class="scr"><div class="di"></div><div class="sb"><span>9:41</span><span>●●●</span></div>
+    <div class="hd"><div class="av"><span class="icon" data-icon="user"></span></div><b data-var-text="contact">Анна</b></div>
+    <div class="day">Сегодня</div>
+    <div class="feed" id="feed"></div></div></div>
+</div>
+<script>
+  // side, text, start (s) — reference: bubbles at ≈0.1, 1.5, 2.45, 3.75, 5.75, 7.4 s; reaction at 9.05 s
+  const MSGS = [
+    ['in',  'Привет, чем занят?', .10],
+    ['out', 'Да так, отдыхаю 😎', 1.50],
+    ['out', 'А ты?', 2.45],
+    ['in',  'Хотела показать новый инструмент для анимации — в нём куча готовых шаблонов, и их очень легко менять 💎', 3.75],
+    ['in',  'Только начала пробовать новый шаблон переписки — смотри, как круто!', 5.75],
+    ['out', 'О, класс! Обязательно попробую 🙌', 7.40],
+  ];
+  const REACT_AT = 9.05;
+  const feed = document.getElementById('feed');
+  const tl = gsap.timeline({ paused: true });
+  let y = 0, prev = null, last;
+  MSGS.forEach(([side, text, t]) => {
+    const m = document.createElement('div'); m.className = 'm ' + side;
+    m.innerHTML = text.split(/(\s+)/).map(w => w.trim() ? `<span class="w">${w}</span>` : w).join('');
+    feed.appendChild(m);
+    y += (prev && prev !== side ? 26 : 12); m.style.top = y + 'px';
+    const W = m.offsetWidth, H = m.offsetHeight; y += H; prev = side; last = m;
+    const words = m.querySelectorAll('.w');
+    // empty bubble (≈200×64) fades in, then grows to fit the text (≈0.35 s), words reveal ≈50 ms apart
+    const shrink = side === 'in' ? `inset(0px ${W - 200}px ${H - 64}px 0px round 32px)` : `inset(0px 0px ${H - 64}px ${W - 200}px round 32px)`;
+    tl.set(words, { opacity: 0 }, 0)
+      .fromTo(m, { opacity: 0, clipPath: shrink, y: 16 }, { opacity: 1, y: 0, duration: .2, ease: 'power2.out' }, t)
+      .to(m, { clipPath: 'inset(0px 0px 0px 0px round 36px)', duration: .35, ease: 'power3.out' }, t + .2)
+      .to(words, { opacity: 1, duration: .15, stagger: .05 }, t + .3);
+  });
+  const re = document.createElement('div'); re.className = 're'; re.textContent = '❤️'; last.appendChild(re);
+  tl.set(last, { clipPath: 'none' }, REACT_AT - .02)
+    .fromTo(re, { scale: 0 }, { scale: 1, duration: .35, ease: 'back.out(3)' }, REACT_AT)
+    .set({}, {}, 10);
+  fillIcons();
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

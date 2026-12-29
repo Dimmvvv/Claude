@@ -1,0 +1,29 @@
+{
+  "type": "highlight",
+  "episode": "emily",
+  "duration": 9,
+  "image": "work/em78/pay.png",
+  "source": "Glassdoor, Barclays Regulatory Project Manager, London",
+  "marks": [
+    [
+      3.68,
+      0.78,
+      [
+        147,
+        1382,
+        470,
+        1527
+      ]
+    ],
+    [
+      6.24,
+      0.65,
+      [
+        147,
+        1813,
+        398,
+        1956
+      ]
+    ]
+  ]
+}

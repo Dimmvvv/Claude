@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- 01 · Icon row pop — ряд круглых иконок появляется по одной с пружинкой и уходит волной слева направо.
+     Motion-faithful, Apple restyle. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"bg","type":"color","label":"Фон","default":"#ffffff"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: var(--bg); --size: 132px; } /* --size: диаметр иконки */
+  .row { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+         display: flex; justify-content: center; gap: 30px; }
+  .ic { width: var(--size); height: var(--size); border-radius: 50%; display: grid; place-items: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,.10); }
+  .ic .icon { width: 50%; height: 50%; color: #fff; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <div class="row">
+    <div class="ic" id="i1" style="background:linear-gradient(160deg,#ff5e8a,#ff2d55)"><span class="icon" data-icon="heart"></span></div>
+    <div class="ic" id="i2" style="background:linear-gradient(160deg,#4cd964,#28a745)"><span class="icon" data-icon="music"></span></div>
+    <div class="ic" id="i3" style="background:linear-gradient(160deg,#5ac8fa,#0a84ff)"><span class="icon" data-icon="chat"></span></div>
+    <div class="ic" id="i4" style="background:linear-gradient(160deg,#2997ff,#0040dd)"><span class="icon" data-icon="camera"></span></div>
+    <div class="ic" id="i5" style="background:linear-gradient(160deg,#bf5af2,#7d3cff)"><span class="icon" data-icon="play"></span></div>
+    <div class="ic" id="i6" style="background:linear-gradient(160deg,#ffb340,#ff7a00)"><span class="icon" data-icon="star"></span></div>
+  </div>
+</div>
+<script>
+  fillIcons();
+  // Timings measured from the reference (ms): stagger 95, disc 0.36 s back-out, glyph +0.12 s, exit at 3.14 s
+  const T = { start: 0.04, stagger: 0.095, disc: 0.36, glyphDelay: 0.14, glyph: 0.26, exitAt: 3.12, exitStagger: 0.095, exit: 0.2 };
+  const discs = gsap.utils.toArray('.ic'), glyphs = gsap.utils.toArray('.ic .icon');
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo(discs, { scale: 0 }, { scale: 1, duration: T.disc, ease: 'back.out(2.2)', stagger: T.stagger }, T.start)
+    .fromTo(glyphs, { scale: 0, rotate: -20 }, { scale: 1, rotate: 0, duration: T.glyph, ease: 'back.out(2.6)', stagger: T.stagger }, T.start + T.glyphDelay)
+    .to(glyphs, { scale: 0, duration: T.exit * 0.7, ease: 'power2.in', stagger: T.exitStagger }, T.exitAt)
+    .to(discs, { scale: 0, duration: T.exit, ease: 'back.in(1.6)', stagger: T.exitStagger }, T.exitAt + 0.04)
+    .set({}, {}, 4);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

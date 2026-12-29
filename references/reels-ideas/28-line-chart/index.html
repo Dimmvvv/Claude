@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- 28 · Line chart — тонкая линия вырастает, раскрывается в карточку, графики прорисовываются; в конце карточка сворачивается обратно в линию.
+     Motion-faithful, Apple restyle. Edit DATA/PRED. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"title","type":"string","label":"Заголовок","default":"Охват за неделю"},
+  {"id":"line","type":"color","label":"Цвет линии","default":"#0071e3"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  :root { --line: #0071e3; }
+  #root { background: var(--bg-soft); }
+  .card { position: absolute; left: 70px; width: 940px; top: 620px; height: 680px; border-radius: 56px; background: #fff;
+          box-shadow: 0 2px 8px rgba(0,0,0,.05), 0 30px 80px rgba(0,0,0,.12); overflow: hidden; }
+  .in { position: absolute; inset: 0; padding: 50px 56px; }
+  h2 { margin: 0; font-size: 50px; font-weight: 700; letter-spacing: -1px; }
+  .sub { font-size: 34px; color: var(--ink-3); margin-top: 6px; }
+  svg { position: absolute; left: 56px; top: 190px; width: 828px; height: 360px; overflow: visible; }
+  .lg { position: absolute; left: 56px; bottom: 44px; display: flex; gap: 40px; font-size: 30px; color: var(--ink-2); }
+  .lg i { display: inline-block; width: 34px; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 12px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <div class="card" id="card"><div class="in" id="in">
+    <h2 data-var-text="title">Охват за неделю</h2><div class="sub">Пн — Вс</div>
+    <svg viewBox="0 0 828 360" id="svg">
+      <g stroke="#e8e8ed" stroke-width="2"><line x1="0" x2="828" y1="40" y2="40"/><line x1="0" x2="828" y1="140" y2="140"/><line x1="0" x2="828" y1="240" y2="240"/><line x1="0" x2="828" y1="340" y2="340"/></g>
+      <path id="pred" fill="none" stroke="#c7c7cc" stroke-width="6" stroke-dasharray="14 12" stroke-linecap="round"/>
+      <path id="main" fill="none" stroke="var(--line)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle id="dot" r="14" fill="#fff" stroke="var(--line)" stroke-width="7"/>
+    </svg>
+    <div class="lg"><span><i style="background:var(--line)"></i>Факт</span><span><i style="background:#c7c7cc"></i>Прогноз</span></div>
+  </div></div>
+</div>
+<script>
+  const DATA = [210, 240, 200, 150, 170, 120, 90, 140, 100, 60, 110, 150, 130];
+  const PRED = [170, 160, 150, 160, 130, 140, 120, 110, 120, 100, 90, 95, 80];
+  const smooth = pts => pts.map((p, i) => { if (!i) return `M${p[0]},${p[1]}`; const q = pts[i - 1], dx = (p[0] - q[0]) / 2;
+    return `C${q[0] + dx},${q[1]} ${p[0] - dx},${p[1]} ${p[0]},${p[1]}`; }).join(' ');
+  const toPts = arr => arr.map((v, i) => [i * 828 / (arr.length - 1), v]);
+  const main = document.getElementById('main'), pred = document.getElementById('pred');
+  main.setAttribute('d', smooth(toPts(DATA))); pred.setAttribute('d', smooth(toPts(PRED)));
+  const L = main.getTotalLength();
+  main.style.strokeDasharray = L; const proxy = { p: 0 };
+  const dot = document.getElementById('dot');
+  const place = () => { const pt = main.getPointAtLength(proxy.p * L); dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); main.style.strokeDashoffset = L * (1 - proxy.p); };
+  // Reference (ms): thin vertical line 120–200 → widens to a tall pill 200–350 → card 350–650 (tint fades), line draws 600–1300,
+  // gentle drift; collapse 2750→3150 reverse, gone by 3300
+  const tl = gsap.timeline({ paused: true, onUpdate: place });
+  tl.fromTo('#card', { clipPath: 'inset(0px 466px 0px 466px round 4px)', opacity: 0 }, { opacity: 1, duration: .08 }, .12)
+    .to('#card', { clipPath: 'inset(0px 400px 0px 400px round 40px)', duration: .18, ease: 'power2.out' }, .2)
+    .to('#card', { clipPath: 'inset(0px 0px 0px 0px round 56px)', duration: .32, ease: 'power3.out' }, .36)
+    .fromTo('#in', { opacity: 0 }, { opacity: 1, duration: .25 }, .45)
+    .fromTo(pred, { strokeDashoffset: 1600 }, { strokeDashoffset: 0, duration: .8, ease: 'power2.out' }, .55)
+    .fromTo(proxy, { p: 0 }, { p: 1, duration: .75, ease: 'power2.inOut' }, .6)
+    .fromTo('#svg', { x: 0 }, { x: -10, duration: 2, ease: 'sine.inOut' }, .8)
+    .to('#in', { opacity: 0, duration: .2 }, 2.75)
+    .to('#card', { clipPath: 'inset(0px 400px 0px 400px round 40px)', duration: .3, ease: 'power3.in' }, 2.78)
+    .to('#card', { clipPath: 'inset(0px 466px 0px 466px round 4px)', duration: .14, ease: 'power2.in' }, 3.08)
+    .to('#card', { opacity: 0, duration: .08 }, 3.22)
+    .set({}, {}, 4);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+  place();
+</script>
+</body>
+</html>

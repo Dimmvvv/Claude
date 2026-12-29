@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- 09 · Stats bubble — уведомление-«облачко» влетает с размытием, иконки и цифры появляются по очереди.
+     Motion-faithful, Apple restyle (systemPink). -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  .wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .bub { position: relative; display: flex; gap: 52px; align-items: center; padding: 40px 64px; border-radius: 52px;
+         background: var(--pink); color: #fff; box-shadow: 0 24px 60px rgba(255,45,85,.35); }
+  .bub::after { content: ''; position: absolute; left: 50%; bottom: -22px; width: 48px; height: 48px; margin-left: -24px;
+         background: var(--pink); border-radius: 8px; transform: rotate(45deg); }
+  .g { display: flex; align-items: center; gap: 16px; font-size: 76px; font-weight: 700; letter-spacing: -1px; }
+  .g .icon { width: 72px; height: 72px; display: block; flex: none; }
+  .g .n { white-space: nowrap; }
+  .g .d { display: inline-block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="2.05" data-width="1080" data-height="1920">
+  <div class="wrap"><div class="bub" id="bub">
+    <div class="g"><span class="icon" data-icon="chat"></span><span class="n">12</span></div>
+    <div class="g"><span class="icon" data-icon="heart"></span><span class="n">23</span></div>
+    <div class="g"><span class="icon" data-icon="user"></span><span class="n">16</span></div>
+  </div></div>
+</div>
+<script>
+  fillIcons();
+  document.querySelectorAll('.n').forEach(n => n.innerHTML = [...n.textContent].map(c => `<span class="d">${c}</span>`).join(''));
+  const groups = gsap.utils.toArray('.g');
+  // Reference (ms): bubble flies in 0–200 (blur, tilt), icon k at 166+100k, digits 50 ms apart; exit 1600–1800
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#bub', { x: -80, scale: .45, rotate: -5, opacity: 0, filter: 'blur(14px)' },
+                    { x: 0, scale: 1, rotate: 0, opacity: 1, filter: 'blur(0px)', duration: .26, ease: 'power3.out' }, 0);
+  groups.forEach((g, k) => {
+    const t = .17 + k * .1;
+    tl.fromTo(g.querySelector('.icon'), { scale: 0 }, { scale: 1, duration: .22, ease: 'back.out(2.6)' }, t)
+      .fromTo(g.querySelectorAll('.d'), { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: .18, ease: 'power2.out', stagger: .05 }, t + .06);
+  });
+  tl.to('#bub', { scale: .85, opacity: 0, filter: 'blur(6px)', duration: .2, ease: 'power2.in' }, 1.6)
+    .set({}, {}, 2.05);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

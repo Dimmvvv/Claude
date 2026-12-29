@@ -1,3 +1,6 @@
 .venv/
 __pycache__/
 .DS_Store
+
+# видео-превью галереи идей (12 МБ) — не в git
+references/reels-ideas/**/*.mp4

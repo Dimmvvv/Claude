@@ -1,0 +1,19 @@
+{
+  "title": "Сумерки",
+  "bg": "../brand/backgrounds/pill_twilight_green.png",
+  "book": "../references/twilight-book/scene",
+  "pill": [
+    276,
+    145,
+    650,
+    265
+  ],
+  "assets": {
+    "Белла": "work/twilight_bella/bella_new_moon_transparent.png",
+    "breaking_dawn": "work/twilight_sources/breaking_dawn.jpg",
+    "eclipse": "work/twilight_sources/eclipse.jpg",
+    "midnight_sun": "work/twilight_sources/midnight_sun.jpg",
+    "new_moon": "work/twilight_sources/new_moon.jpg",
+    "official_guide": "work/twilight_sources/official_guide.jpg"
+  }
+}

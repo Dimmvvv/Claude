@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- 22 · Continue → Done — широкая кнопка появляется, «нажимается» (сжатие) и с отскоком становится серой «Готово».
+     Motion-faithful, Apple iOS button. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"a","type":"string","label":"Текст до","default":"Продолжить"},
+  {"id":"b","type":"string","label":"Текст после","default":"Готово"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  .btn { position: absolute; left: 70px; right: 70px; top: 870px; height: 180px; }
+  .f { position: absolute; inset: 0; border-radius: 40px; display: grid; place-items: center; font-size: 60px; font-weight: 600; letter-spacing: -.8px; }
+  .a { background: var(--blue); color: #fff; box-shadow: 0 18px 40px rgba(0,113,227,.3); }
+  .b { background: var(--fill); color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <div class="btn" id="btn"><div class="f b" id="b"><span id="bt" data-var-text="b">Готово</span></div><div class="f a" id="a"><span id="at" data-var-text="a">Продолжить</span></div></div>
+</div>
+<script>
+  // Reference (ms): button 0–170 (scale .92→1, fades from dark), label 100–200; press 1720–1880 (shrinks to ~.88 width);
+  // swap at 1990 with spring back to full; label shrink 3700, button collapses 3780–3950
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#btn', { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .24, ease: 'back.out(1.6)' }, 0)
+    .fromTo('#at', { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .2, ease: 'power2.out' }, .1)
+    .to('#btn', { scaleX: .9, scaleY: .92, duration: .16, ease: 'power2.out' }, 1.72)
+    .to('#at', { scale: .9, duration: .16 }, 1.72)
+    .set('#a', { opacity: 0 }, 1.99)
+    .fromTo('#bt', { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .25, ease: 'back.out(2)' }, 1.99)
+    .to('#btn', { scaleX: 1, scaleY: 1, duration: .45, ease: 'elastic.out(1, .55)' }, 1.99)
+    .to('#bt', { scale: .75, opacity: .6, duration: .12, ease: 'power2.in' }, 3.7)
+    .to('#btn', { scaleX: .5, scaleY: .4, opacity: 0, duration: .18, ease: 'power2.in' }, 3.78)
+    .set({}, {}, 4);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

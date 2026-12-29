@@ -1,0 +1,12 @@
+{
+  "type": "overlay",
+  "episode": "emily",
+  "duration": 4,
+  "image": "@Эмили",
+  "box": [
+    2500,
+    530,
+    3460,
+    1490
+  ]
+}

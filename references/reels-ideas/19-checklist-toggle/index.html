@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- 19 · Checklist toggle — окно macOS со списком задач: строка подсвечивается при наведении, в чекбоксе крутится индикатор,
+     он заливается синим, текст зачёркивается. Motion-faithful, Apple light. Edit ITEMS/STEPS. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: radial-gradient(90% 60% at 20% 15%, #dfe8ff 0%, rgba(223,232,255,0) 60%), radial-gradient(80% 60% at 90% 90%, #ffe3d6 0%, rgba(255,227,214,0) 60%), #f5f5f7; }
+  .win { position: absolute; left: 90px; right: 90px; top: 560px; height: 800px; border-radius: 36px; background: rgba(255,255,255,.9);
+         box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 40px 100px rgba(0,0,0,.18); overflow: hidden; }
+  .bar { height: 96px; border-bottom: 1px solid #e5e5ea; display: flex; align-items: center; padding: 0 34px; gap: 16px; }
+  .bar i { width: 26px; height: 26px; border-radius: 50%; display: block; }
+  .bar b { position: absolute; left: 0; right: 0; text-align: center; font-size: 38px; font-weight: 600; }
+  .items { padding: 120px 80px; }
+  .it { position: relative; height: 112px; display: flex; align-items: center; gap: 30px; padding: 0 26px; margin-bottom: 20px; }
+  .hl { position: absolute; inset: 0; border-radius: 26px; background: #ececf0; opacity: 0; }
+  .cb { position: relative; width: 58px; height: 58px; border-radius: 16px; border: 4px solid #c7c7cc; background: #fff; flex: none; }
+  .cb .fill { position: absolute; inset: -4px; border-radius: 16px; background: var(--blue); opacity: 0; }
+  .cb .ck { position: absolute; inset: 6px; color: #fff; opacity: 0; } .cb .ck .icon { display: block; width: 100%; height: 100%; }
+  .cb svg.sp { position: absolute; inset: 6px; width: 38px; height: 38px; opacity: 0; }
+  .tx { position: relative; font-size: 50px; letter-spacing: -.6px; }
+  .tx .strike { position: absolute; left: 0; right: 0; top: 54%; height: 4px; background: currentColor; transform-origin: 0 50%; transform: scaleX(0); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="5.5" data-width="1080" data-height="1920">
+  <div class="win" id="win">
+    <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><b>Задачи</b></div>
+    <div class="items" id="items"></div>
+  </div>
+</div>
+<script>
+  const ITEMS = [['Купить продукты', false], ['Смонтировать Reels', true], ['Выучить SwiftUI', false]];
+  // [time, item index, new state] — reference: item 3 on at 0.62 s, item 2 off at 1.80 s, item 1 on at 3.30 s
+  const STEPS = [[0.62, 2, true], [1.80, 1, false], [3.30, 0, true]];
+  const box = document.getElementById('items');
+  const els = ITEMS.map(([t]) => { const e = document.createElement('div'); e.className = 'it';
+    e.innerHTML = `<div class="hl"></div><div class="cb"><div class="fill"></div><svg class="sp" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="#8e8e93" stroke-width="5" stroke-linecap="round" stroke-dasharray="30 100"/></svg><div class="ck"><span class="icon" data-icon="check"></span></div></div><div class="tx">${t}<i class="strike"></i></div>`;
+    box.appendChild(e); return e; });
+  fillIcons();
+  const q = (e, s) => e.querySelector(s);
+  const tl = gsap.timeline({ paused: true });
+  const setState = (e, on, t) => {
+    tl.set(q(e, '.fill'), { opacity: on ? 1 : 0 }, t).set(q(e, '.ck'), { opacity: on ? 1 : 0, scale: 1 }, t)
+      .set(q(e, '.strike'), { scaleX: on ? 1 : 0 }, t).set(q(e, '.tx'), { color: on ? '#8e8e93' : '#1d1d1f' }, t);
+  };
+  els.forEach((e, i) => setState(e, ITEMS[i][1], 0));
+  tl.fromTo('#win', { opacity: 0, y: 30, scale: .97 }, { opacity: 1, y: 0, scale: 1, duration: .4, ease: 'power3.out' }, 0);
+  STEPS.forEach(([t, i, on]) => {
+    const e = els[i];
+    // hover highlight → spinner (~0.25 s) → result; highlight leaves ≈0.5 s later
+    tl.to(q(e, '.hl'), { opacity: 1, duration: .12 }, t - .2)
+      .set(q(e, '.ck'), { opacity: 0 }, t).set(q(e, '.fill'), { opacity: 0 }, t)
+      .fromTo(q(e, '.sp'), { opacity: 0, rotate: 0 }, { opacity: 1, rotate: 360, duration: .26, ease: 'none' }, t)
+      .set(q(e, '.sp'), { opacity: 0 }, t + .26);
+    if (on) {
+      tl.fromTo(q(e, '.fill'), { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, duration: .16, ease: 'back.out(2)' }, t + .26)
+        .fromTo(q(e, '.ck'), { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .18, ease: 'back.out(2.6)' }, t + .32)
+        .to(q(e, '.strike'), { scaleX: 1, duration: .22, ease: 'power2.out' }, t + .3)
+        .to(q(e, '.tx'), { color: '#8e8e93', duration: .2 }, t + .3);
+    } else {
+      tl.to(q(e, '.strike'), { scaleX: 0, transformOrigin: '100% 50%', duration: .2, ease: 'power2.out' }, t + .26)
+        .to(q(e, '.tx'), { color: '#1d1d1f', duration: .2 }, t + .26);
+    }
+    tl.to(q(e, '.hl'), { opacity: 0, duration: .2 }, t + .9);
+  });
+  tl.set({}, {}, 5.5);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

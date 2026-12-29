@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- 20 · Notification cloud — облако уведомлений на тёплом градиенте медленно дрейфует (параллакс по глубине),
+     камера влетает в центральное с размытием → календарь, где даты загораются по очереди → фраза по словам.
+     Motion-faithful, Apple restyle. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"line","type":"string","label":"Финальная фраза","default":"Всё важное — там, где вы."}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: radial-gradient(90% 60% at 50% 40%, #ffd9a8 0%, #ffb877 45%, #ff9b5a 100%); }
+  .world { position: absolute; left: 540px; top: 900px; width: 0; height: 0; }
+  .n { position: absolute; width: 520px; padding: 26px 30px; border-radius: 36px; background: rgba(255,255,255,.72);
+       box-shadow: 0 16px 40px rgba(170,80,20,.18); display: flex; gap: 22px; align-items: center; transform-origin: 50% 50%; }
+  .n .ic { width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; color: #fff; flex: none; }
+  .n .ic .icon { display: block; width: 58%; height: 58%; }
+  .n b { display: block; font-size: 32px; letter-spacing: -.3px; } .n span { font-size: 28px; color: #3a3a3c; }
+  .n em { position: absolute; right: 26px; top: 20px; font-style: normal; font-size: 22px; color: #8e8e93; }
+  .cal { position: absolute; left: 90px; right: 90px; top: 640px; padding: 46px; border-radius: 56px; background: rgba(255,255,255,.8);
+         box-shadow: 0 30px 80px rgba(170,80,20,.22); }
+  .cal h3 { margin: 0 0 30px; font-size: 38px; font-weight: 600; color: var(--ink-2); } .cal h3 b { color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 18px 0; text-align: center; font-size: 34px; }
+  .grid .h { color: var(--ink-3); font-size: 28px; }
+  .grid .d { width: 80px; height: 80px; margin: 0 auto; border-radius: 50%; line-height: 80px; position: relative; }
+  .grid .d i { position: absolute; inset: 0; border-radius: 50%; background: var(--orange); transform: scale(0); }
+  .grid .d span { position: relative; }
+  .line { position: absolute; left: 80px; right: 80px; top: 860px; text-align: center; font-size: 84px; font-weight: 700; letter-spacing: -2.5px; color: #fff; }
+  .line span { display: inline-block; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1080" data-height="1920">
+  <div class="world" id="world"></div>
+  <div class="cal" id="cal"><h3>Следующая встреча: <b>12 ноября, 10:00</b></h3><div class="grid" id="grid"></div></div>
+  <div class="line" id="line" data-var-text="line">Всё важное — там, где вы.</div>
+</div>
+<script>
+  // [x, y, depth(0..1, 1 = near), app, title, text, colour]
+  const N = [
+    [0, 0, 1, 'chat', 'Иван', 'Созвонимся на минутку?', '#34c759'],
+    [-330, -420, .45, 'calendar', 'Ревью проекта', 'Вторник, 11:30', '#ff3b30'],
+    [330, -560, .35, 'calendar', 'Врач', 'Четверг, 12:30', '#ff3b30'],
+    [-380, 300, .6, 'heart', 'Здоровье', 'Сон: 7 ч 52 мин', '#ff2d55'],
+    [360, 330, .65, 'user', 'Профиль', '3 человека смотрели профиль', '#0a84ff'],
+    [-420, -90, .3, 'mail', 'Почта', 'Отвечаю на ваше письмо…', '#0a84ff'],
+    [430, -200, .3, 'bell', 'Напоминание', 'Забрать посылку', '#ff9f0a'],
+    [-60, 620, .25, 'music', 'Музыка', 'Новый плейлист готов', '#ff2d55'],
+    [120, -760, .2, 'star', 'Отзывы', '+12 новых оценок', '#ffd60a'],
+  ];
+  const world = document.getElementById('world');
+  const ns = N.map(([x, y, z, ic, t, s, c]) => { const e = document.createElement('div'); e.className = 'n';
+    e.innerHTML = `<div class="ic" style="background:${c}"><span class="icon" data-icon="${ic}"></span></div><div><b>${t}</b><span>${s}</span></div><em>сейчас</em>`;
+    e.style.left = (x - 260) + 'px'; e.style.top = (y - 70) + 'px'; e.style.zIndex = Math.round(z * 10); world.appendChild(e); return [e, z]; });
+  // calendar grid
+  const g = document.getElementById('grid');
+  g.innerHTML = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => `<div class="h">${d}</div>`).join('') +
+    Array.from({ length: 21 }, (_, i) => `<div><div class="d" data-n="${i + 2}"><i></i><span>${i + 2}</span></div></div>`).join('');
+  fillIcons();
+  const hit = n => g.querySelector(`[data-n="${n}"]`);
+  const line = document.getElementById('line');
+  line.innerHTML = line.textContent.split(/(\s+)/).map(w => w.trim() ? `<span>${w}</span>` : w).join('');
+  // Reference: cards pop in 0–1.4 s (depth-staggered), drift; camera pushes in 2.4→4.3 s, blur at 3.9–4.4; calendar 4.4 s,
+  // dates light 5.9, 6.4, 6.8 s; calendar leaves 8.1 s; words 8.5→9.7 s (instead of the live-action footage)
+  const tl = gsap.timeline({ paused: true });
+  tl.set(['#cal', '#line'], { opacity: 0 }, 0);
+  ns.forEach(([e, z], i) => {
+    tl.fromTo(e, { opacity: 0, scale: .4 + z * .5, filter: `blur(${(1 - z) * 6}px)` }, { opacity: 1, scale: .55 + z * .45, duration: .5, ease: 'back.out(1.6)' }, .05 + i * .14)
+      .to(e, { x: (i % 2 ? 1 : -1) * 40 * (1 - z), y: -60 * z, duration: 4.3, ease: 'sine.inOut' }, 0);
+  });
+  tl.set('#world', { scale: 1.3 }, 0)
+    .to('#world', { scale: 1.8, duration: 1.6, ease: 'power2.in' }, 2.4)
+    .to('#world', { scale: 3.8, filter: 'blur(18px)', opacity: 0, duration: .55, ease: 'power3.in' }, 3.95)
+    .fromTo('#cal', { opacity: 0, scale: .7, filter: 'blur(16px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: .55, ease: 'power3.out' }, 4.35)
+    .fromTo('#grid .d', { opacity: 0 }, { opacity: 1, duration: .2, stagger: .012 }, 4.55);
+  [[6, 5.9], [13, 6.4], [20, 6.8]].forEach(([n, t]) => tl.to(hit(n).querySelector('i'), { scale: 1, duration: .3, ease: 'back.out(2.2)' }, t).to(hit(n), { color: '#fff', duration: .15 }, t + .05));
+  tl.to('#cal', { opacity: 0, scale: .9, filter: 'blur(10px)', duration: .4, ease: 'power2.in' }, 8.05)
+    .set('#line', { opacity: 1 }, 8.4)
+    .fromTo('#line span', { opacity: 0, y: 30, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .4, ease: 'power3.out', stagger: .18 }, 8.45)
+    .set({}, {}, 10);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

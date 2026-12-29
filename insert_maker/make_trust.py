@@ -61,17 +61,23 @@ def lock_img(size, open_q):
     im = Image.new("RGBA", (S, int(S * 1.6)), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     bw, bh = S * 0.86, S * 0.66
     bx0 = (S - bw) / 2; by0 = S * 1.6 - bh - S * 0.04
-    lift = S * 0.28 * open_q
-    sw = S * 0.13; r = S * 0.30
-    cx = S / 2 + S * 0.0
-    # дужка: две ножки и дуга; при открытии правая ножка выходит из корпуса
-    top = by0 - S * 0.42 - lift
+    lift = S * 0.17 * open_q
+    rc = S * 0.25                                       # радиус средней линии дужки
+    cx = S / 2
     col = (60, 40, 30, 255)
     metal = (222, 214, 198, 255)                       # дужка светлая, иначе теряется на тёмно-красном фоне
-    for c_, w_ in ((col, sw * 1.45), (metal, sw * 0.8)):
-        d.arc([cx - r, top, cx + r, top + 2 * r], 180, 360, fill=c_, width=int(w_))
-        d.line([cx - r + sw / 2, top + r, cx - r + sw / 2, by0 + S * 0.05], fill=c_, width=int(w_))
-        d.line([cx + r - sw / 2, top + r, cx + r - sw / 2, by0 + S * 0.05 - lift * 1.6], fill=c_, width=int(w_))
+    leg_bot = by0 + S * 0.08                           # ножки уходят в корпус
+    yc = by0 - S * 0.30 - lift                         # центр дуги
+    rleg_bot = leg_bot - (S * 0.42 if open_q > 0 else 0) * min(1.0, open_q * 1.6)   # правая ножка выходит из корпуса
+
+    def shackle(w_, c_):
+        # единая геометрия: дуга и ножки по одной средней линии радиуса rc, одинаковой толщины, круглые концы
+        d.arc([cx - rc - w_ / 2, yc - rc - w_ / 2, cx + rc + w_ / 2, yc + rc + w_ / 2], 180, 360, fill=c_, width=int(round(w_)))
+        d.rectangle([cx - rc - w_ / 2, yc, cx - rc + w_ / 2, leg_bot], fill=c_)
+        d.rectangle([cx + rc - w_ / 2, yc, cx + rc + w_ / 2, rleg_bot], fill=c_)
+        d.ellipse([cx + rc - w_ / 2, rleg_bot - w_ / 2, cx + rc + w_ / 2, rleg_bot + w_ / 2], fill=c_)
+    shackle(S * 0.19, col)
+    shackle(S * 0.11, metal)
     d.rounded_rectangle([bx0, by0, bx0 + bw, by0 + bh], radius=S * 0.1, fill=YEL + (255,), outline=col, width=int(S * 0.05))
     kx, ky = S / 2, by0 + bh * 0.45
     d.ellipse([kx - S * 0.07, ky - S * 0.07, kx + S * 0.07, ky + S * 0.07], fill=col)

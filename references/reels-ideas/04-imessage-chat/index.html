@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- 04 · iMessage chat — «печатает…» с пульсирующими точками, пузырь раскрывается в сообщение, слова всплывают по одному.
+     Motion-faithful; Apple iMessage look. Edit MESSAGES below. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  .chat { position: absolute; left: 60px; right: 60px; top: 330px; }
+  .msg { position: absolute; max-width: 720px; font-size: 46px; line-height: 1.24; letter-spacing: -0.3px;
+         padding: 24px 36px; border-radius: 46px; }
+  .msg.in  { left: 0;  background: #e9e9eb; color: #000; }
+  .msg.out { right: 0; background: #0a84ff; color: #fff; }
+  .msg .w { display: inline-block; white-space: pre; }
+  .typing { position: absolute; top: 0; width: 160px; height: 104px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .msg.in .typing { left: 0; } .msg.out .typing { right: 0; }
+  .typing i { width: 22px; height: 22px; border-radius: 50%; background: currentColor; display: block; }
+  .msg.in .typing { color: #8e8e93; } .msg.out .typing { color: #fff; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="14" data-width="1080" data-height="1920">
+  <div class="chat" id="chat"></div>
+</div>
+<script>
+  // side, text, typing starts, bubble opens (s) — timings read from the reference
+  const MESSAGES = [
+    ['in',  'Привет, как дела?',                                   0.00, 1.62],
+    ['out', 'Отлично, а у тебя?',                                  2.20, 3.88],
+    ['in',  'Смотри, какой пример переписки — выглядит очень круто!', 5.20, 6.30],
+    ['out', 'Очень круто, уже хочу попробовать!',                  8.10, 9.85],
+    ['in',  'Ура! 🎉',                                              11.0, 12.55],
+  ];
+  const GAP = 26, TYPE_W = 160, TYPE_H = 104, R = 46;
+  const chat = document.getElementById('chat');
+  const tl = gsap.timeline({ paused: true });
+  let y = 0;
+  MESSAGES.forEach(([side, text, tStart, tOpen], k) => {
+    const m = document.createElement('div'); m.className = 'msg ' + side; m.style.top = y + 'px';
+    m.innerHTML = text.split(/(\s+)/).map(w => w.trim() ? `<span class="w">${w}</span>` : w).join('');
+    chat.appendChild(m);
+    const W = m.offsetWidth, H = m.offsetHeight;
+    const t = document.createElement('div'); t.className = 'typing'; t.innerHTML = '<i></i><i></i><i></i>';
+    m.appendChild(t);
+    y += H + GAP;
+    const words = m.querySelectorAll('.w'), dots = t.querySelectorAll('i');
+    const l = side === 'in' ? 0 : W - TYPE_W, r = side === 'in' ? W - TYPE_W : 0;
+    const closed = `inset(0px ${r}px ${H - TYPE_H}px ${l}px round ${R}px)`;
+    tl.set(m, { clipPath: closed, opacity: 0 }, 0)
+      .set(words, { opacity: 0 }, 0)
+      // typing bubble pops
+      .fromTo(m, { opacity: 0, scale: .6, transformOrigin: side === 'in' ? '0% 0%' : '100% 0%' },
+                 { opacity: 1, scale: 1, duration: .32, ease: 'back.out(2)' }, tStart);
+    // dots pulse in sequence until the bubble opens
+    const pulses = Math.max(1, Math.floor((tOpen - tStart - .35) / .6));
+    dots.forEach((d, i) => tl.fromTo(d, { opacity: .35, scale: .85 }, { opacity: 1, scale: 1, duration: .3, ease: 'sine.inOut', yoyo: true, repeat: pulses * 2 - 1 }, tStart + .2 + i * .15));
+    // open: dots fade, bubble expands (clip), words rise one by one
+    tl.to(t, { opacity: 0, duration: .12 }, tOpen - .08)
+      .to(m, { clipPath: `inset(0px 0px 0px 0px round ${R}px)`, duration: .32, ease: 'power3.out' }, tOpen + .03)
+      .fromTo(words, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .22, ease: 'power2.out', stagger: .065 }, tOpen + .26);
+  });
+  tl.set({}, {}, 14);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

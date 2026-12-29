@@ -58,6 +58,23 @@ class Card:
         a = self.src
         x0, y0, x1, y1 = self.hl
         h, w = a.shape[:2]
+        if self.spec.get("mark") == "ring":                  # фото: вокруг области — рамка, остальное притемняется
+            if mark > 0:
+                m = np.ones((h, w), np.float32); m[int(y0):int(y1), int(x0):int(x1)] = 0
+                m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6)), np.float32) / 255
+                a = a * (1 - 0.5 * mark * m)[..., None]
+            img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+            if mark > 0:
+                ov = Image.new("RGBA", img.size, (0, 0, 0, 0)); dd = ImageDraw.Draw(ov)
+                lw = max(3, round(w / 140)); g = lw * 1.5
+                col = tuple(self.spec.get("ring_color", (250, 227, 145)))
+                dd.rounded_rectangle([x0 - g, y0 - g, x1 + g, y1 + g], radius=lw * 3, outline=col + (int(255 * mark),), width=lw)
+                img = Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
+            img = img.resize((self.fr["cw"], self.fr["ch"]), Image.LANCZOS)
+            card = Image.new("RGBA", self.fr["outer"].size, (255, 255, 255, 0))
+            card.paste((255, 255, 255, 255), (0, 0), self.fr["outer"])
+            card.paste(img, (self.fr["bw"], self.fr["bw"]), self.fr["inner"])
+            return card
         if dim > 0 and self.spec.get("mark", True):
             m = np.ones((h, w), np.float32); m[int(y0):int(y1), int(x0):int(x1)] = 0
             m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255
@@ -153,6 +170,30 @@ def draw_pin(out, x, y, u, pin, s, edge=None):
         out.paste(im, (round(lx), round(ly)), im)
 
 
+_Q = {}
+
+
+def draw_qmark(out, qm, u, x, y, s):
+    """Крупный знак антиквой (красный, белая обводка): вырастает с перелётом и чуть доворачивается."""
+    import make_polaroids as mp
+    key = (qm.get("text", "?"), qm.get("size", 300))
+    if key not in _Q:
+        size = key[1]; f = mp._st_font(size, False)
+        im = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        d.text((size, size), key[0], font=f, fill=mp.ST_RED + (255,), anchor="mm",
+               stroke_width=max(4, size // 14), stroke_fill=(255, 255, 255, 255))
+        _Q[key] = im.crop(im.getbbox())
+    im = _Q[key]
+    p = M.pop(u, M.STICKER_POP, M.OVERSHOOT)
+    sc = s * max(0.01, p)
+    ang = qm.get("rot", 8) + 18 * (1 - M.ease_out(u / M.STICKER_TURN)) + 2 * math.sin(2 * math.pi * u / 1.6)
+    g = im.resize((max(2, round(im.width * sc)), max(2, round(im.height * sc))), Image.LANCZOS).rotate(ang, Image.BICUBIC, expand=True)
+    op = M.ease_out(u / 0.12)
+    if op < 1:
+        g.putalpha(g.getchannel("A").point(lambda v: int(v * op)))
+    out.paste(g, (round(x - g.width / 2), round(y - g.height / 2)), g)
+
+
 def build(cfg, bg):
     T = cfg["duration"]
     A = Card(cfg["a"]) if cfg.get("a") else None          # без "a" — только таблица, без провала
@@ -178,7 +219,7 @@ def build(cfg, bg):
         cw, ch = A.fr["outer"].size
         fx, fy = A.focus()
         p = M.pop(u, M.WIN_POP, M.OVERSHOOT_SMALL)
-        s = (M.WIN_FROM + (1 - M.WIN_FROM) * p) * (1 + 0.02 * min(1.0, t / max(td, 0.1)))
+        s = (M.WIN_FROM + (1 - M.WIN_FROM) * p) * (1 + cfg["a"].get("drift", 0.02) * M.ease(min(1.0, t / max(td, 0.1))))
         op = M.ease_out(u / M.APPEAR)
         px0 = ax + (fx - cw / 2) * s; py0 = ay + (fy - ch / 2) * s + 40 * (1 - p)
         px, py, e = px0, py0, 0.0
@@ -232,6 +273,10 @@ def build(cfg, bg):
                 s *= 1 + M.DIVE_PUSH * 0.6 * M.ease((t - tb) / max(0.1, T - tb))   # только лёгкий наезд, по центру
                 op = M.ease_out(v / M.APPEAR)
                 place(out, cb, s, fx, fy, px, py, op, B.fr["shd"] if v > 0.25 else None, 1 - M.ease_out(v / M.STICKER_LAND))
+                qm = cfg["b"].get("mark_q")
+                if qm and t >= qm["t"]:
+                    draw_qmark(out, qm, t - qm["t"], px + (B.fr["bw"] + (qm["at"][0] - B.ox) * B.k - fx) * s,
+                               py + (B.fr["bw"] + (qm["at"][1] - B.oy) * B.k - fy) * s, s)
                 pin = cfg["b"].get("pin")
                 if pin and t >= pin["t"]:
                     qx = B.fr["bw"] + (pin["at"][0] - B.ox) * B.k; qy = B.fr["bw"] + (pin["at"][1] - B.oy) * B.k
@@ -254,6 +299,10 @@ def build(cfg, bg):
                 e = M.ease_in((t - bo) / M.POLA_OUT)
                 px -= (px + cb.width * s) * e
             place(out, cb, s, fx, fy, px, py, op, None if chroma else B.fr["shd"], 1 - M.ease_out(v / M.STICKER_LAND))
+            qm = cfg["b"].get("mark_q")                             # знак (например «?»), вписывается в картинку с перелётом
+            if qm and t >= qm["t"]:
+                draw_qmark(out, qm, t - qm["t"], px + (B.fr["bw"] + (qm["at"][0] - B.ox) * B.k - fx) * s,
+                           py + (B.fr["bw"] + (qm["at"][1] - B.oy) * B.k - fy) * s, s)
             pin = cfg["b"].get("pin")
             if pin and t >= pin["t"]:
                 # точка на карте в координатах кадра

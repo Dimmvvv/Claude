@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- 29 · Donut chart — карточка проявляется, кольцо прорисовывается, число набегает; в конце кольцо «стирается» и всё гаснет.
+     Motion-faithful, Apple restyle. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"title","type":"string","label":"Заголовок","default":"Подписчики"},
+  {"id":"value","type":"number","label":"Число","default":2591},
+  {"id":"pct","type":"number","label":"Заполнение, %","default":68}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: var(--bg-soft); }
+  .card { position: absolute; left: 170px; width: 740px; top: 520px; height: 880px; border-radius: 60px; background: #fff;
+          box-shadow: 0 2px 8px rgba(0,0,0,.05), 0 30px 80px rgba(0,0,0,.10); padding: 56px; }
+  h2 { margin: 0; font-size: 50px; font-weight: 700; letter-spacing: -1px; } .sub { font-size: 32px; color: var(--ink-3); margin-top: 6px; }
+  svg { position: absolute; left: 120px; top: 230px; width: 500px; height: 500px; }
+  .num { position: absolute; left: 0; right: 0; top: 410px; text-align: center; font-size: 104px; font-weight: 700; letter-spacing: -3px; }
+  .lbl { position: absolute; left: 0; right: 0; top: 380px; text-align: center; font-size: 30px; color: var(--ink-3); }
+  .chip { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); padding: 12px 28px; border-radius: 26px; background: #e3f9e9; color: #1f9d48; font-size: 32px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <div class="card" id="card">
+    <div id="hd"><h2 data-var-text="title">Подписчики</h2><div class="sub">авг — сент 2026</div></div>
+    <svg viewBox="-250 -250 500 500"><circle r="210" fill="none" stroke="#f2f2f4" stroke-width="44"/>
+      <circle id="arc" r="210" fill="none" stroke="#30d158" stroke-width="44" stroke-linecap="round" transform="rotate(-90)"/></svg>
+    <div class="lbl" id="lbl">Всего</div><div class="num" id="num">2 591</div>
+    <div class="chip" id="chip">▲ 68,5 %</div>
+  </div>
+</div>
+<script>
+  const vars = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+  const VALUE = vars.value ?? 2591, PCT = (vars.pct ?? 68) / 100;
+  const C = 2 * Math.PI * 210, arc = document.getElementById('arc'); arc.style.strokeDasharray = C;
+  const num = document.getElementById('num'), cnt = { v: 0 };
+  const fmt = v => Math.round(v).toLocaleString('ru-RU');
+  // Reference (ms): card 100–400 (fade + rise), arc draws 350→900 (ease-in-out), number fades in 350–700, chip 600;
+  // exit 2350: arc un-draws & fades 2.35→2.85, card fades 2.5→3.0
+  const tl = gsap.timeline({ paused: true, onUpdate: () => num.textContent = fmt(cnt.v) });
+  tl.fromTo('#card', { opacity: 0, y: 30, scale: .97 }, { opacity: 1, y: 0, scale: 1, duration: .35, ease: 'power3.out' }, .1)
+    .fromTo('#hd', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: .3, ease: 'power2.out' }, .3)
+    .fromTo(arc, { strokeDashoffset: C }, { strokeDashoffset: C * (1 - PCT), duration: .6, ease: 'power2.inOut' }, .35)
+    .fromTo(cnt, { v: 0 }, { v: VALUE, duration: .6, ease: 'power2.out' }, .35)
+    .fromTo(['#num', '#lbl'], { opacity: 0 }, { opacity: 1, duration: .3 }, .35)
+    .fromTo('#chip', { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: .3, ease: 'back.out(2)' }, .62)
+    .to(arc, { strokeDashoffset: C, opacity: .4, duration: .5, ease: 'power2.in' }, 2.35)
+    .to('#card', { opacity: 0, y: -10, duration: .45, ease: 'power2.in' }, 2.5)
+    .set({}, {}, 4);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

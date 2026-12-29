@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- 25 · Message banner — баннер уведомления выпрыгивает, отправитель проявляется, текст — по словам.
+     Motion-faithful, Apple light. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"from","type":"string","label":"Отправитель","default":"Команда your.brand"},
+  {"id":"msg","type":"string","label":"Сообщение","default":"Новое видео уже вышло — смотри! 🔥"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: var(--bg-soft); }
+  .ban { position: absolute; left: 50px; right: 50px; top: 820px; min-height: 230px; padding-top: 40px; padding-bottom: 40px; border-radius: 60px;
+         background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(0,0,0,.05), 0 30px 80px rgba(0,0,0,.14);
+         display: flex; align-items: center; gap: 34px; padding: 0 46px; }
+  .ic { width: 124px; height: 124px; border-radius: 30px; flex: none; background: linear-gradient(180deg, #5bf675, #0cbd2a);
+        display: grid; place-items: center; color: #fff; }
+  .ic .icon { display: block; width: 76px; height: 76px; }
+  .tx { flex: 1; min-width: 0; }
+  .from { font-size: 46px; font-weight: 700; letter-spacing: -.6px; }
+  .msg { font-size: 42px; line-height: 1.25; color: var(--ink); margin-top: 6px; padding-right: 60px; }
+  .msg span, .from span { display: inline-block; white-space: pre; }
+  .now { position: absolute; right: 46px; top: 44px; font-size: 34px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="3" data-width="1080" data-height="1920">
+  <div class="ban" id="ban">
+    <div class="ic" id="ic"><span class="icon" data-icon="chat"></span></div>
+    <div class="tx"><div class="from" id="from" data-var-text="from">Команда your.brand</div><div class="msg" id="msg" data-var-text="msg">Новое видео уже вышло — смотри! 🔥</div></div>
+    <div class="now" id="now">сейчас</div>
+  </div>
+</div>
+<script>
+  fillIcons();
+  const split = (id, re) => { const e = document.getElementById(id); e.innerHTML = e.textContent.split(re).map(w => w.trim() ? `<span>${w}</span>` : w).join(''); return e.querySelectorAll('span'); };
+  const fromW = split('from', /(\s+)/), words = split('msg', /(\s+)/);
+  // Reference (ms): banner 0–130 (grows from 85 %), icon 100–200, name fades 230–330, words 430–800 (~70 ms apart); exit 2880–3000
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#ban', { opacity: 0, scale: .86 }, { opacity: 1, scale: 1, duration: .22, ease: 'back.out(1.6)' }, 0)
+    .fromTo('#ic', { scale: 0 }, { scale: 1, duration: .24, ease: 'back.out(2.4)' }, .1)
+    .fromTo('#now', { opacity: 0 }, { opacity: 1, duration: .2 }, .12)
+    .fromTo(fromW, { opacity: 0, color: '#c7c7cc' }, { opacity: 1, color: '#1d1d1f', duration: .18, stagger: .05 }, .23)
+    .fromTo(words, { opacity: 0, y: 10, color: '#c7c7cc' }, { opacity: 1, y: 0, color: '#1d1d1f', duration: .2, ease: 'power2.out', stagger: .07 }, .43)
+    .to('#ban', { opacity: 0, scale: .96, duration: .14, ease: 'power2.in' }, 2.86)
+    .set({}, {}, 3);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

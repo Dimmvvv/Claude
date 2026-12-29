@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- 14 · Widgets → dock → photo — дата собирается из слов в иконку календаря, раскрывается в виджет событий,
+     сворачивается в док; курсор подсвечивает иконки, клик по «Фото» выпускает карточку, которую тянут шире.
+     Motion-faithful, Apple (light). -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: #f2f2f4; }
+  .st { position: absolute; left: 540px; top: 900px; width: 0; height: 0; }
+  .w1, .w2 { position: absolute; font-weight: 600; letter-spacing: -1px; white-space: nowrap; }
+  .w1 { color: var(--red); } .w2 { color: var(--ink-3); }
+  .tile { position: absolute; left: -170px; top: -170px; width: 340px; height: 340px; border-radius: 76px; background: #fff;
+          box-shadow: 0 2px 6px rgba(0,0,0,.05), 0 24px 60px rgba(0,0,0,.12); }
+  .num { position: absolute; left: -170px; width: 340px; top: -86px; text-align: center; font-size: 190px; font-weight: 600; letter-spacing: -8px; line-height: 1; }
+  .num span { display: inline-block; }
+  .wid { position: absolute; left: -380px; top: -260px; width: 760px; height: 520px; border-radius: 64px; background: #fff;
+         box-shadow: 0 2px 6px rgba(0,0,0,.05), 0 30px 80px rgba(0,0,0,.14); padding: 46px 50px; }
+  .wid .hd { font-size: 46px; font-weight: 700; letter-spacing: -1px; } .wid .hd b { color: var(--red); font-weight: 700; }
+  .ev { margin-top: 30px; border-radius: 26px; padding: 22px 28px 22px 40px; position: relative; font-size: 34px; font-weight: 600; letter-spacing: -.4px; }
+  .ev::before { content: ''; position: absolute; left: 16px; top: 18px; bottom: 18px; width: 8px; border-radius: 4px; background: currentColor; }
+  .ev small { display: block; font-size: 28px; font-weight: 500; opacity: .75; margin-top: 4px; }
+  .ev.r { background: #ffe5e3; color: #d70015; } .ev.y { background: #fff4cc; color: #a05a00; }
+  .dock { position: absolute; left: -330px; top: 240px; width: 660px; height: 150px; border-radius: 75px; background: rgba(255,255,255,.75);
+          box-shadow: 0 2px 6px rgba(0,0,0,.06), 0 24px 60px rgba(0,0,0,.14); display: flex; align-items: center; justify-content: space-around; padding: 0 30px; }
+  .dk { width: 92px; height: 92px; position: relative; }
+  .dk .icon { position: absolute; inset: 0; display: block; }
+  .dk .g { color: #aeaeb2; } .dk .c { opacity: 0; }
+  .photo { position: absolute; left: -400px; top: -420px; width: 800px; height: 560px; border-radius: 56px; overflow: hidden;
+           background: linear-gradient(180deg, #8ec5ff 0%, #ffd1a6 58%, #ff9e7a 100%); box-shadow: 0 30px 80px rgba(0,0,0,.2); }
+  .photo .hill { position: absolute; left: -10%; right: -10%; bottom: -120px; height: 300px; border-radius: 50%; background: #3a5a78; }
+  .photo .sun { position: absolute; left: 520px; top: 130px; width: 130px; height: 130px; border-radius: 50%; background: #fff3c4; }
+  .photo .cap { position: absolute; left: 46px; bottom: 40px; color: #fff; }
+  .photo .cap b { display: block; font-size: 54px; letter-spacing: -1.2px; } .photo .cap span { font-size: 28px; font-weight: 600; letter-spacing: 1px; opacity: .9; }
+  .cursor { position: absolute; width: 84px; height: 84px; left: 0; top: 0; }
+  .cursor .icon { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="9.2" data-width="1080" data-height="1920">
+  <div class="st">
+    <div class="tile" id="tile"></div>
+    <div class="w1" id="w1" style="left:-220px;top:-60px;font-size:110px">Пн</div>
+    <div class="w2" id="w2" style="left:-40px;top:-60px;font-size:110px">дек</div>
+    <div class="num" id="num"><span>1</span><span>5</span></div>
+    <div class="wid" id="wid"><div class="hd"><b>Пн</b> 15 дек</div>
+      <div class="ev r" id="e1">Созвон с командой<small>через 1 мин</small></div>
+      <div class="ev y" id="e2">Тренировка<small>10:30 – 11:30</small></div></div>
+    <div class="photo" id="photo"><div class="sun"></div><div class="hill"></div><div class="cap" id="cap"><b>Лондон</b><span>ИЮНЬ 2024 · ПОЕЗДКА</span></div></div>
+    <div class="dock" id="dock">
+      <div class="dk"><span class="icon g" data-icon="bag"></span><span class="icon c" data-icon="bag" style="color:#0a84ff"></span></div>
+      <div class="dk"><span class="icon g" data-icon="music"></span><span class="icon c" data-icon="music" style="color:#ff2d55"></span></div>
+      <div class="dk"><span class="icon g" data-icon="home"></span><span class="icon c" data-icon="home" style="color:#ff9f0a"></span></div>
+      <div class="dk"><span class="icon g" data-icon="photos" style="filter:grayscale(1) opacity(.55)"></span><span class="icon c" data-icon="photos"></span></div>
+    </div>
+    <div class="cursor" id="cursor"><span class="icon" data-icon="cursor"></span></div>
+  </div>
+</div>
+<script>
+  fillIcons();
+  const dks = gsap.utils.toArray('.dk');
+  const tl = gsap.timeline({ paused: true });
+  tl.set(['#tile', '#wid', '#dock', '#photo', '#cursor', '#num'], { opacity: 0 }, 0);
+  // A · "Пн" blurs in from the left, "дек" drops in, both shrink into the tile header; tile slides in; "1", "5" pop (0–1.1 s)
+  tl.fromTo('#w1', { x: -60, opacity: 0, filter: 'blur(14px)' }, { x: 0, opacity: 1, filter: 'blur(0px)', duration: .18, ease: 'power3.out' }, 0)
+    .fromTo('#w2', { x: 40, y: -50, opacity: 0, filter: 'blur(14px)' }, { x: 0, y: 0, opacity: 1, filter: 'blur(0px)', duration: .2, ease: 'power3.out' }, .2)
+    .to('#w1', { x: 134, y: -90, scale: .47, transformOrigin: '0% 0%', duration: .3, ease: 'power3.inOut' }, .52)
+    .to('#w2', { x: 32, y: -90, scale: .47, transformOrigin: '0% 0%', duration: .3, ease: 'power3.inOut' }, .52)
+    .fromTo('#tile', { opacity: 0, x: 220, filter: 'blur(16px)' }, { opacity: 1, x: 0, filter: 'blur(0px)', duration: .22, ease: 'power3.out' }, .64)
+    .set('#num', { opacity: 1 }, .84)
+    .fromTo('#num span', { opacity: 0, y: 40, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .2, ease: 'power3.out', stagger: .15 }, .84);
+  // B · tile expands into the events widget (1.4–1.9 s), events slide in
+  tl.to(['#tile', '#num', '#w1', '#w2'], { opacity: 0, scale: 1.12, filter: 'blur(10px)', duration: .22, ease: 'power2.in' }, 1.42)
+    .fromTo('#wid', { opacity: 0, scale: .55, filter: 'blur(14px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: .42, ease: 'power3.out' }, 1.5)
+    .fromTo(['#e1', '#e2'], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: .32, ease: 'power3.out', stagger: .12 }, 1.72);
+  // C · widget collapses, dock rises (3.0–3.5 s)
+  tl.to('#wid', { opacity: 0, scale: .8, y: 120, filter: 'blur(10px)', duration: .3, ease: 'power2.in' }, 3.0)
+    .fromTo('#dock', { opacity: 0, y: 80, scale: .85 }, { opacity: 1, y: -240, scale: 1, duration: .45, ease: 'back.out(1.5)' }, 3.18);
+  // D · cursor glides along the dock, each icon lights up and magnifies (reference ≈0.5 s per icon)
+  const DY = 0, CY = 50;  // dock y after rise = -240 → icons centred near y=+75 in stage coords
+  const iconX = i => -330 + 30 + (600 / 4) * (i + .5) - 2;
+  tl.fromTo('#cursor', { x: iconX(0) - 30, y: 260, opacity: 0 }, { x: iconX(0) - 10, y: 70, opacity: 1, duration: .35, ease: 'power3.out' }, 3.55);
+  [3.8, 4.3, 4.8, 5.3].forEach((t, i) => {
+    if (i) tl.to('#cursor', { x: iconX(i) - 10, duration: .3, ease: 'power2.inOut' }, t - .25);
+    tl.to(dks[i], { scale: 1.28, y: -14, duration: .22, ease: 'power2.out' }, t - .1)
+      .to(dks[i].querySelector('.c'), { opacity: 1, duration: .18 }, t - .1);
+    if (i < 3) tl.to(dks[i], { scale: 1, y: 0, duration: .25, ease: 'power2.inOut' }, t + .35)
+                 .to(dks[i].querySelector('.c'), { opacity: 0, duration: .25 }, t + .35);
+  });
+  // click Photos (5.85 s) → card springs out of the icon
+  tl.to(dks[3], { scale: 1.05, duration: .1, ease: 'power2.out', yoyo: true, repeat: 1 }, 5.85)
+    .to('#cursor', { scale: .85, duration: .1, yoyo: true, repeat: 1 }, 5.85)
+    .fromTo('#photo', { opacity: 0, scale: .12, x: iconX(3), y: 290, clipPath: 'inset(0px 120px 0px 120px round 56px)' },
+                      { opacity: 1, scale: 1, x: 0, y: 0, duration: .55, ease: 'back.out(1.2)' }, 6.0)
+    .to('#dock', { y: -40, duration: .5, ease: 'power3.out' }, 6.0)
+    .fromTo('#cap', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .3, ease: 'power2.out' }, 6.35)
+    // cursor grabs the left edge and drags it wider (7.0–7.7 s), dock fades
+    .to('#cursor', { x: -300, y: -160, duration: .4, ease: 'power3.inOut' }, 6.6)
+    .to('#cursor', { x: -420, duration: .6, ease: 'power2.inOut' }, 7.05)
+    .to('#photo', { clipPath: 'inset(0px 0px 0px 0px round 56px)', duration: .6, ease: 'power2.inOut' }, 7.05)
+    .to('#dock', { opacity: 0, y: 20, filter: 'blur(8px)', duration: .35, ease: 'power2.in' }, 7.25)
+    .to('#cursor', { x: -200, y: 380, opacity: 0, duration: .5, ease: 'power2.in' }, 8.0)
+    .fromTo('#photo', { rotate: 0 }, { rotate: -2, y: -10, duration: .6, ease: 'power2.out' }, 8.4)
+    .set({}, {}, 9.2);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- 30 · Bar chart — карточка поднимается, столбцы растут волной (два слоя), цифры набегают; в конце всё гаснет.
+     Motion-faithful, Apple restyle. Edit A/B. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"title","type":"string","label":"Заголовок","default":"Просмотры"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: #fff; }
+  .card { position: absolute; left: 70px; width: 940px; top: 580px; height: 760px; border-radius: 56px; background: #fff;
+          box-shadow: 0 2px 8px rgba(0,0,0,.05), 0 30px 80px rgba(0,0,0,.10); padding: 52px 56px; }
+  h2 { margin: 0; font-size: 46px; font-weight: 700; letter-spacing: -1px; } h2 span { color: var(--ink-3); font-weight: 500; font-size: 34px; margin-left: 14px; }
+  .kp { display: flex; gap: 90px; margin-top: 26px; } .kp b { font-size: 76px; letter-spacing: -2px; display: block; } .kp small { font-size: 28px; color: var(--ink-3); }
+  .bars { position: absolute; left: 56px; right: 56px; bottom: 110px; height: 320px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .col { width: 84px; height: 100%; position: relative; }
+  .col i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 18px; transform-origin: 50% 100%; }
+  .col .b { background: #d6d4ff; } .col .a { background: var(--indigo); }
+  .days { position: absolute; left: 56px; right: 56px; bottom: 56px; display: flex; justify-content: space-between; font-size: 28px; color: var(--ink-3); }
+  .days span { width: 84px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <div class="card" id="card">
+    <h2><b data-var-text="title">Просмотры</b><span>за 7 дней</span></h2>
+    <div class="kp"><div><b id="k1">1,91</b><small>млн · Reels</small></div><div><b id="k2">1,85</b><small>млн · Stories</small></div></div>
+    <div class="bars" id="bars"></div>
+    <div class="days"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+  </div>
+</div>
+<script>
+  const A = [.42, .2, .46, .24, .34, .22, .22], B = [.62, .7, .86, .6, .62, .78, .3];
+  const bars = document.getElementById('bars');
+  const cols = A.map((a, i) => { const c = document.createElement('div'); c.className = 'col';
+    c.innerHTML = `<i class="b" style="height:${B[i] * 100}%"></i><i class="a" style="height:${a * 100}%"></i>`; bars.appendChild(c); return c; });
+  const k = { a: 0, b: 0 }, k1 = document.getElementById('k1'), k2 = document.getElementById('k2');
+  const f = v => v.toFixed(2).replace('.', ',');
+  // Reference (ms): card rises 450–800, front bars grow 500→900 (stagger ≈30), back bars 800→1100, numbers count 500→1000;
+  // gentle breathing 1.2–2.8; fade-out 2.9→3.2
+  const tl = gsap.timeline({ paused: true, onUpdate: () => { k1.textContent = f(k.a); k2.textContent = f(k.b); } });
+  tl.fromTo('#card', { opacity: 0, y: 260 }, { opacity: 1, y: 0, duration: .4, ease: 'power3.out' }, .42)
+    .fromTo('.col .a', { scaleY: 0 }, { scaleY: 1, duration: .4, ease: 'power3.out', stagger: .03 }, .5)
+    .fromTo('.col .b', { scaleY: 0 }, { scaleY: 1, duration: .35, ease: 'power3.out', stagger: .03 }, .78)
+    .fromTo(k, { a: 0, b: 0 }, { a: 1.91, b: 1.85, duration: .5, ease: 'power2.out' }, .5)
+    .to('.col .b', { scaleY: (i) => 1 + (i % 2 ? -.06 : .06), duration: .8, ease: 'sine.inOut', yoyo: true, repeat: 1, stagger: .05 }, 1.2)
+    .to('#card', { opacity: 0, duration: .3, ease: 'power2.in' }, 2.92)
+    .set({}, {}, 4);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

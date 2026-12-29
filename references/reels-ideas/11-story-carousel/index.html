@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- 11 · Story carousel — лента вертикальных карточек шагает вправо каждые 0.67 с, центральная карточка крупнее.
+     Motion-faithful, Apple restyle. Edit CARDS. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: var(--bg-soft); }
+  .stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .s { position: absolute; left: -210px; top: -375px; width: 420px; height: 750px; border-radius: 48px; overflow: hidden; color: #fff;
+       box-shadow: 0 30px 70px rgba(0,0,0,.16); padding: 40px 36px; }
+  .s .top { display: flex; align-items: center; gap: 14px; font-size: 24px; font-weight: 600; opacity: .9; }
+  .s .top i { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.9); display: block; }
+  .s .bar { position: absolute; left: 36px; right: 36px; top: 22px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.45); }
+  .s .art { width: 230px; height: 230px; margin: 70px auto 46px; color: rgba(255,255,255,.95); }
+  .s .art .icon { display: block; width: 100%; height: 100%; }
+  .s h3 { margin: 0; font-size: 58px; line-height: 1; font-weight: 800; letter-spacing: -1.6px; }
+  .s p { position: absolute; left: 0; right: 0; bottom: 34px; margin: 0; text-align: center; font-size: 22px; font-weight: 600; opacity: .8; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="4.7" data-width="1080" data-height="1920">
+  <div class="stage" id="stage"></div>
+</div>
+<script>
+  const CARDS = [
+    ['Новая коллекция<br>уже здесь.', 'linear-gradient(160deg,#5ac8fa,#0071e3)', 'sparkle'],
+    ['Лучшие моменты<br>недели.',     'linear-gradient(160deg,#7fdc95,#248a3d)', 'star'],
+    ['Скидки до<br>30% сегодня.',     'linear-gradient(160deg,#ffb340,#ff6a00)', 'bolt'],
+    ['Слушай<br>в дороге.',           'linear-gradient(160deg,#ff6482,#d70f3b)', 'music'],
+    ['Снято<br>на iPhone.',           'linear-gradient(160deg,#bf5af2,#5e5ce6)', 'camera'],
+    ['Подпишись,<br>чтобы не пропустить.', 'linear-gradient(160deg,#636366,#1d1d1f)', 'bell'],
+  ];
+  const stage = document.getElementById('stage');
+  const els = CARDS.map(([t, bg, ic]) => { const s = document.createElement('div'); s.className = 's'; s.style.background = bg;
+    s.innerHTML = `<div class="bar"></div><div class="top"><i></i>your.brand</div><div class="art"><span class="icon" data-icon="${ic}"></span></div><h3>${t}</h3><p>Подробнее ↑</p>`;
+    stage.appendChild(s); return s; });
+  fillIcons();
+  const N = els.length, GAP = 470;            // centre-to-centre distance
+  // position k (0 = centre) → transform
+  const at = k => ({ x: k * GAP, scale: k === 0 ? 1 : .84, zIndex: k === 0 ? 2 : 1 });
+  const wrap = k => ((k + N / 2) % N + N) % N - N / 2;   // keep within -3..2
+  let pos = els.map((_, i) => wrap(i - 1));
+  const tl = gsap.timeline({ paused: true });
+  els.forEach((e, i) => tl.set(e, at(pos[i]), 0));
+  // Reference: a step every ≈0.667 s, move ≈0.33 s ease-in-out, cards travel to the right
+  const PERIOD = .667, MOVE = .34;
+  for (let t = .0; t < 4.4; t += PERIOD) {
+    pos = pos.map(k => k + 1);
+    els.forEach((e, i) => {
+      if (pos[i] > N / 2 - 1) {               // fell off the right: jump to the far left while invisible
+        pos[i] -= N; tl.set(e, at(pos[i] - 1), t);
+      }
+      tl.to(e, { ...at(pos[i]), duration: MOVE, ease: 'power2.inOut' }, t);
+    });
+  }
+  tl.set({}, {}, 4.7);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

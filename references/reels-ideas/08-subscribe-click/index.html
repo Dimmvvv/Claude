@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- 08 · Subscribe click — кнопка выпрыгивает, курсор подлетает и нажимает, кнопка становится «Вы подписаны».
+     Motion-faithful, Apple restyle. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"cta","type":"string","label":"Кнопка","default":"Подписаться"},
+  {"id":"done","type":"string","label":"После нажатия","default":"Вы подписаны"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  .stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .btn { position: absolute; left: -330px; top: -90px; width: 660px; height: 180px; }
+  .face { position: absolute; inset: 0; border-radius: 90px; display: flex; align-items: center; justify-content: center; gap: 26px;
+          font-size: 60px; font-weight: 600; letter-spacing: -1px; }
+  .a { background: var(--blue); color: #fff; box-shadow: 0 16px 40px rgba(0,113,227,.35); }
+  .b { background: var(--fill); color: var(--ink-2); }
+  .face .icon { width: 64px; height: 64px; }
+  .cursor { position: absolute; width: 110px; height: 110px; left: 0; top: 0; }
+  .cursor .icon { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <div class="stage">
+    <div class="btn" id="btn">
+      <div class="face b" id="b"><span class="icon" data-icon="check"></span><span data-var-text="done">Вы подписаны</span></div>
+      <div class="face a" id="a"><span class="icon" id="bell" data-icon="bell"></span><span id="aTxt" data-var-text="cta">Подписаться</span></div>
+    </div>
+    <div class="cursor" id="cursor"><span class="icon" id="hand" data-icon="hand"></span><span class="icon" id="arrow" data-icon="cursor"></span></div>
+  </div>
+</div>
+<script>
+  fillIcons();
+  // Reference (ms): button pops 0–200, label 133–200; cursor appears 433 at lower right, travels 570–1000;
+  // press 1800–1900, swap at 1933 with rebound; cursor leaves 2400; exit 3770–3950
+  const tl = gsap.timeline({ paused: true });
+  tl.set('#arrow', { opacity: 0 }, 0)
+    .fromTo('#btn', { scale: .55, opacity: 0 }, { scale: 1, opacity: 1, duration: .32, ease: 'back.out(1.8)' }, 0)
+    .fromTo(['#bell', '#aTxt'], { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, duration: .18, ease: 'back.out(2)', stagger: .03 }, .12)
+    .fromTo('#bell', { rotate: 0 }, { keyframes: [{ rotate: 18, duration: .12 }, { rotate: -14, duration: .12 }, { rotate: 8, duration: .1 }, { rotate: 0, duration: .1 }] }, .42)
+    .fromTo('#cursor', { x: 330, y: 70, scale: 0 }, { scale: 1, duration: .2, ease: 'back.out(2.4)' }, .43)
+    .to('#cursor', { x: 40, y: 10, duration: .5, ease: 'power3.inOut' }, .6)
+    .to('#cursor', { x: 30, y: 4, duration: .6, ease: 'sine.inOut' }, 1.1)
+    // press
+    .to('#btn', { scale: .93, duration: .1, ease: 'power2.out' }, 1.8)
+    .to('#cursor', { scale: .86, duration: .1, ease: 'power2.out' }, 1.8)
+    .set('#a', { opacity: 0 }, 1.93)
+    .to('#btn', { scale: 1, duration: .38, ease: 'back.out(3)' }, 1.93)
+    .to('#cursor', { scale: 1, duration: .25, ease: 'back.out(2)' }, 1.93)
+    // cursor leaves
+    .set('#hand', { opacity: 0 }, 2.42).set('#arrow', { opacity: 1 }, 2.42)
+    .to('#cursor', { x: 120, y: 60, duration: .3, ease: 'power2.out' }, 2.42)
+    .to('#cursor', { opacity: 0, scale: .6, duration: .2, ease: 'power2.in' }, 2.7)
+    // exit
+    .to('#btn', { scale: .7, opacity: 0, duration: .2, ease: 'power2.in' }, 3.77)
+    .set({}, {}, 4);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

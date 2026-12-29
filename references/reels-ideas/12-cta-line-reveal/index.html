@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- 12 · CTA line reveal — две строки выезжают из-под маски по очереди, под ними указатель вверх; в конце текст гаснет по буквам.
+     Motion-faithful, Apple restyle. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"kicker","type":"string","label":"Подпись сверху","default":"your.brand"},
+  {"id":"l1","type":"string","label":"Строка 1","default":"Ссылка —"},
+  {"id":"l2","type":"string","label":"Строка 2","default":"в шапке профиля!"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  .k { position: absolute; left: 0; right: 0; top: 380px; text-align: center; font-size: 46px; font-weight: 600; color: var(--ink-3); letter-spacing: -.3px; }
+  .ttl { position: absolute; left: 0; right: 0; top: 470px; text-align: center; font-size: 112px; line-height: 1.08; font-weight: 800; letter-spacing: -3.5px; }
+  .m { overflow: hidden; padding: 0 20px 6px; }
+  .m > div { display: block; }
+  .m span { display: inline-block; white-space: pre; }
+  .ptr { position: absolute; left: 50%; top: 1000px; width: 330px; height: 330px; margin-left: -165px; border-radius: 50%;
+         background: linear-gradient(160deg, #47a8ff, var(--blue)); box-shadow: 0 30px 70px rgba(0,113,227,.35); display: grid; place-items: center; color: #fff; }
+  .ptr .icon { width: 170px; height: 170px; display: block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1080" data-height="1920">
+  <div class="k" data-var-text="kicker">your.brand</div>
+  <div class="ttl"><div class="m"><div id="l1" data-var-text="l1">Ссылка —</div></div><div class="m"><div id="l2" data-var-text="l2">в шапке профиля!</div></div></div>
+  <div class="ptr" id="ptr"><span class="icon" data-icon="arrowUp"></span></div>
+</div>
+<script>
+  fillIcons();
+  ['l1', 'l2'].forEach(id => { const e = document.getElementById(id); e.innerHTML = [...e.textContent].map(c => `<span>${c}</span>`).join(''); });
+  const all = gsap.utils.toArray('#l1 span, #l2 span');
+  // Reference (ms): line 1 rises 100–330, line 2 330–600 (ease-out, from below a mask); fade-out 5250–5530 letters right→left
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#l1', { yPercent: 105 }, { yPercent: 0, duration: .38, ease: 'power3.out' }, .08)
+    .fromTo('#l2', { yPercent: 105 }, { yPercent: 0, duration: .38, ease: 'power3.out' }, .33)
+    .fromTo('#ptr', { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .5, ease: 'back.out(1.8)' }, .15)
+    .fromTo('#ptr .icon', { y: 0 }, { y: -26, duration: .5, ease: 'sine.inOut', yoyo: true, repeat: 9 }, .65)
+    .to(all, { color: '#c7c7cc', duration: .12 }, 5.22)
+    .to(all.slice().reverse(), { opacity: 0, duration: .08, stagger: .012 }, 5.3)
+    .set({}, {}, 6);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

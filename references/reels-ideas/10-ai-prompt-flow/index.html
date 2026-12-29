@@ -1,0 +1,113 @@
+<!doctype html>
+<!-- 10 · AI prompt flow — поле ввода печатает запрос и растёт по строкам, отправка → «Ищу в интернете…» с бегущим бликом,
+     → чёрная кнопка «Оплатить» → «Работаю над этим» со спиннером → финальное лого. Apple restyle. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"prompt","type":"string","label":"Запрос","default":"Помоги найти подарок на новоселье: керамическая посуда ручной работы, белая или бежевая, до 10 000 ₽"},
+  {"id":"brand","type":"string","label":"Название в конце","default":"Ассистент"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: radial-gradient(120% 70% at 30% 20%, #eef3ff 0%, #ffffff 55%), #fff; }
+  .box { position: absolute; left: 90px; width: 900px; top: 760px; background: #fff; border-radius: 52px; padding: 42px 46px 30px;
+         box-shadow: 0 2px 8px rgba(0,0,0,.05), 0 30px 80px rgba(20,40,120,.14); }
+  .text { font-size: 46px; line-height: 1.3; letter-spacing: -.3px; min-height: 60px; color: var(--ink); }
+  .text .ch { opacity: 0; }
+  .ph { position: absolute; left: 46px; top: 42px; font-size: 46px; color: var(--ink-3); }
+  .text { position: relative; }
+  .caret { position: absolute; left: 0; top: 4px; width: 4px; height: 52px; background: var(--blue); }
+  .bar { display: flex; align-items: center; gap: 22px; margin-top: 26px; color: var(--ink-2); }
+  .bar .icon { width: 48px; height: 48px; display: block; }
+  .bar .sp { flex: 1; }
+  .send { width: 82px; height: 82px; border-radius: 50%; background: var(--fill); color: #fff; display: grid; place-items: center; }
+  .send .icon { width: 44px; height: 44px; }
+  .pill { position: absolute; left: 50%; top: 900px; height: 140px; padding: 0 64px; border-radius: 70px; transform: translateX(-50%);
+          display: flex; align-items: center; gap: 22px; white-space: nowrap; font-size: 52px; font-weight: 600; letter-spacing: -.5px; }
+  .search { background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.05), 0 24px 60px rgba(20,40,120,.14); }
+  .shimmer { background: linear-gradient(90deg, #1d1d1f 0%, #1d1d1f 40%, #c7c7cc 50%, #1d1d1f 60%, #1d1d1f 100%);
+             background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pay { background: #1d1d1f; color: #fff; min-width: 560px; justify-content: center; box-shadow: 0 24px 60px rgba(0,0,0,.25); }
+  .pay .icon { width: 50px; height: 50px; display: block; }
+  .lbl { position: absolute; }
+  .end { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #fff; }
+  .word { position: absolute; left: 0; right: 0; top: 900px; text-align: center; font-size: 96px; font-weight: 700; letter-spacing: -3px; }
+  .word span { display: inline-block; }
+  .logo { position: absolute; left: 50%; top: 960px; width: 200px; height: 200px; margin: -100px 0 0 -100px; color: var(--ink); }
+  .logo .icon { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="13" data-width="1080" data-height="1920">
+  <div class="box" id="box">
+    <div class="ph" id="ph">Спросите что угодно</div>
+    <div class="text" id="text" data-var-text="prompt">Помоги найти подарок на новоселье: керамическая посуда ручной работы, белая или бежевая, до 10 000 ₽</div>
+    <div class="bar" id="bar"><span class="icon" data-icon="plus"></span><span class="sp"></span><span class="icon" data-icon="mic"></span>
+      <span class="send" id="send"><span class="icon" data-icon="arrowUp"></span></span></div>
+  </div>
+  <div class="pill search" id="search"><span class="shimmer" id="shim">Ищу в интернете…</span></div>
+  <div class="pill pay" id="pay"><span id="payTxt">Оплатить</span></div>
+  <div class="pill pay" id="work"><span class="icon" id="spin" data-icon="spinner"></span><span>Работаю над этим</span></div>
+  <div class="end" id="end"><div class="word" id="word" data-var-text="brand">Ассистент</div><div class="logo" id="logo"><span class="icon" data-icon="sparkle"></span></div></div>
+</div>
+<script>
+  fillIcons();
+  // split prompt into characters, find where each new line starts
+  const text = document.getElementById('text');
+  const chars = [...text.textContent.trim()];
+  text.innerHTML = chars.map(c => `<span class="ch">${c === ' ' ? ' ' : c}</span>`).join('') + '<span class="caret" id="caret"></span>';
+  const spans = [...text.querySelectorAll('.ch')];
+  const box = document.getElementById('box');
+  const fullH = box.offsetHeight, lineH = 46 * 1.3;
+  const tops = spans.map(s => s.offsetTop); const firstTop = tops[0];
+  const lines = Math.round((tops[tops.length - 1] - firstTop) / lineH) + 1;
+  const clipFor = n => `inset(0px 0px ${(lines - n) * lineH}px 0px round 52px)`;
+  const wordSpans = () => { const w = document.getElementById('word'); w.innerHTML = [...w.textContent].map(c => `<span>${c}</span>`).join(''); return [...w.querySelectorAll('span')]; };
+  const letters = wordSpans();
+
+  const tl = gsap.timeline({ paused: true });
+  const CPS = 26, T0 = .4;                     // typing speed (reference ≈ 20–30 chars/s), starts 0.4 s
+  tl.fromTo('#box', { opacity: 0, y: 30, scale: .97 }, { opacity: 1, y: 0, scale: 1, duration: .45, ease: 'power3.out' }, 0)
+    .set('#box', { clipPath: clipFor(1) }, 0)
+    .set('#bar', { y: -(lines - 1) * lineH }, 0)
+    .set(['#search', '#pay', '#work', '#end'], { opacity: 0 }, 0)
+    .set('#caret', { opacity: 0 }, 0).set('#caret', { opacity: 1 }, T0)
+    .set('#ph', { opacity: 0 }, T0)
+    .to('#send', { backgroundColor: '#1d1d1f', duration: .15 }, T0);
+  let line = 1;
+  spans.forEach((s, i) => {
+    const t = T0 + i / CPS;
+    tl.set(s, { opacity: 1 }, t).set('#caret', { x: s.offsetLeft + s.offsetWidth + 2, y: s.offsetTop }, t);
+    const n = Math.round((tops[i] - firstTop) / lineH) + 1;
+    if (n > line) { line = n; tl.to('#box', { clipPath: clipFor(n), duration: .22, ease: 'power2.out' }, t - .02)
+                              .to('#bar', { y: -(lines - n) * lineH, duration: .22, ease: 'power2.out' }, t - .02); }
+  });
+  const tEnd = T0 + spans.length / CPS;        // ≈ 4.3 s
+  tl.fromTo('#caret', { opacity: 1 }, { opacity: 0, duration: .25, ease: 'steps(1)', yoyo: true, repeat: 3 }, tEnd)
+    // send
+    .to('#send', { scale: .85, duration: .1, ease: 'power2.out', yoyo: true, repeat: 1 }, tEnd + .7)
+    .to('#box', { opacity: 0, scale: .96, filter: 'blur(10px)', duration: .3, ease: 'power2.in' }, tEnd + .85)
+    .fromTo('#search', { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .4, ease: 'back.out(1.6)' }, tEnd + 1.05)
+    .fromTo('#shim', { backgroundPosition: '100% 0%' }, { backgroundPosition: '-50% 0%', duration: 1.1, ease: 'none', repeat: 1 }, tEnd + 1.2);
+  const tPay = tEnd + 3.5;                     // ≈ 7.8 s
+  tl.to('#search', { opacity: 0, scale: .92, filter: 'blur(6px)', duration: .25, ease: 'power2.in' }, tPay - .1)
+    .fromTo('#pay', { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .4, ease: 'back.out(1.6)' }, tPay + .05)
+    .to('#pay', { scale: .95, duration: .1, yoyo: true, repeat: 1, ease: 'power2.out' }, tPay + 1.0)
+    .to('#payTxt', { opacity: 0, y: -20, duration: .18 }, tPay + 1.1)
+    .set('#pay', { opacity: 0 }, tPay + 1.28)
+    .set('#work', { opacity: 1 }, tPay + 1.28)
+    .fromTo('#work > span:last-child', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .25, ease: 'power2.out' }, tPay + 1.28)
+    .fromTo('#spin', { rotate: 0 }, { rotate: 720, duration: 2, ease: 'none' }, tPay + 1.28);
+  const tEndScr = tPay + 3.3;                  // ≈ 10.8 s
+  tl.to('#end', { opacity: 1, duration: .25 }, tEndScr - .9)
+    .to(letters.slice(1).reverse(), { opacity: 0, duration: .01, stagger: .1 }, tEndScr - .3)
+    .to(letters[0], { opacity: 0, duration: .01 }, tEndScr - .3 + (letters.length - 1) * .1)
+    .fromTo('#logo', { scale: 0, rotate: -60 }, { scale: 1, rotate: 0, duration: .45, ease: 'back.out(2)' }, tEndScr - .25 + letters.length * .1)
+    .set({}, {}, 13);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

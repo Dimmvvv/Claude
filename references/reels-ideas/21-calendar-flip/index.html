@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- 21 · Calendar flip — иконка календаря раскрывается, число перелистывается 1 → 31 с замедлением (перекидной календарь).
+     Motion-faithful, Apple calendar look. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"day","type":"string","label":"День недели","default":"ПЯТНИЦА"},
+  {"id":"to","type":"number","label":"До какого числа","default":31}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  .st { position: absolute; left: 540px; top: 900px; width: 0; height: 0; perspective: 1400px; }
+  .ic { position: absolute; left: -280px; top: -280px; width: 560px; height: 560px; border-radius: 126px; background: #fff;
+        box-shadow: 0 2px 8px rgba(0,0,0,.06), 0 40px 90px rgba(0,0,0,.16); overflow: hidden; }
+  .hd { position: absolute; left: 0; right: 0; top: 54px; text-align: center; font-size: 66px; font-weight: 600; color: var(--red); letter-spacing: 2px; }
+  .half { position: absolute; left: 0; right: 0; height: 190px; overflow: hidden; }
+  .half.top { top: 160px; } .half.bot { top: 350px; }
+  .half span { position: absolute; left: 0; right: 0; text-align: center; font-size: 330px; font-weight: 400; letter-spacing: -14px; line-height: 380px; color: var(--ink); }
+  .half.top span { top: 0; } .half.bot span { top: -190px; }
+  .flap { position: absolute; left: 0; right: 0; top: 160px; height: 190px; overflow: hidden; transform-origin: 50% 100%; background: #fff; backface-visibility: hidden; }
+  .flap span { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-size: 330px; letter-spacing: -14px; line-height: 380px; color: var(--ink); }
+  .seam { position: absolute; left: 0; right: 0; top: 349px; height: 2px; background: rgba(0,0,0,.06); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="9.3" data-width="1080" data-height="1920">
+  <div class="st"><div class="ic" id="ic">
+    <div class="hd" id="hd" data-var-text="day">ПЯТНИЦА</div>
+    <div class="half top"><span id="tn">1</span></div><div class="half bot"><span id="bn">1</span></div>
+    <div class="flap" id="flap"><span id="fn">1</span></div><div class="seam"></div>
+  </div></div>
+</div>
+<script>
+  const vars = (window.__hyperframes && window.__hyperframes.getVariables && window.__hyperframes.getVariables()) || {};
+  const TO = vars.to ?? 31;
+  const tn = document.getElementById('tn'), bn = document.getElementById('bn'), fn = document.getElementById('fn');
+  // Flip schedule: number 1→TO, fast at first then slowing (last flips ≈0.15 s). Two runs (reference: 0.3 s and 4.95 s).
+  const FL = [];                                  // [start, dur, from, to]
+  const run = t0 => { const N = TO - 1; let t = t0; for (let i = 1; i <= N; i++) { const d = .028 + .12 * Math.pow(i / N, 3); FL.push([t, d, i, i + 1]); t += d; } return t; };
+  const end1 = run(.3), end2 = run(4.95);
+  const flap = document.getElementById('flap');
+  // Everything is computed from the timeline time → identical frame on any seek
+  const draw = time => {
+    let cur = 1, f = null;
+    for (const x of FL) { if (time >= x[0] + x[1]) cur = x[3]; else if (time >= x[0]) { f = x; break; } else break; }
+    if (time >= 4.5 && time < 4.95) cur = 1;
+    if (f) { const p = (time - f[0]) / f[1];
+      tn.textContent = f[3];
+      if (p < .5) { fn.textContent = f[2]; bn.textContent = f[2]; flap.style.transform = `rotateX(${-180 * p}deg)`; flap.style.filter = `brightness(${1 - .3 * p})`; }
+      else { fn.textContent = f[3]; bn.textContent = f[3]; flap.style.transform = 'rotateX(0deg)'; flap.style.filter = 'none'; }
+    } else { tn.textContent = bn.textContent = fn.textContent = cur; flap.style.transform = 'rotateX(0deg)'; flap.style.filter = 'none'; }
+  };
+  const tl = gsap.timeline({ paused: true, onUpdate: () => draw(tl.time()) });
+  tl.fromTo('#ic', { scale: .7, rotateX: 50, opacity: 0 }, { scale: 1, rotateX: 0, opacity: 1, duration: .32, ease: 'back.out(1.6)' }, 0)
+    .to('#ic', { scale: 1.04, duration: .15, ease: 'power2.out', yoyo: true, repeat: 1 }, end1)
+    .to('#ic', { scale: .85, opacity: 0, duration: .25, ease: 'power2.in' }, 4.15)
+    .fromTo('#ic', { scale: .7, rotateX: 50, opacity: 0 }, { scale: 1, rotateX: 0, opacity: 1, duration: .32, ease: 'back.out(1.6)', immediateRender: false }, 4.6)
+    .to('#ic', { scale: 1.04, duration: .15, ease: 'power2.out', yoyo: true, repeat: 1 }, end2)
+    .set({}, {}, 9.3);
+  draw(0);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

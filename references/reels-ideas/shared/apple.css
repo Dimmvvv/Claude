@@ -1,0 +1,39 @@
+/* Apple-style base for all scenes. Change the variables to restyle every scene at once. */
+@font-face { font-family: "SF Pro Display"; src: local("SF Pro Display"), local(".SF NS Display"), local(".SF NS"); }
+@font-face { font-family: "SF Pro Text"; src: local("SF Pro Text"), local(".SF NS Text"), local(".SF NS"); }
+
+:root {
+  --font: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Inter, Arial, sans-serif;
+  --bg: #ffffff;
+  --bg-soft: #f5f5f7;
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --ink-3: #86868b;
+  --line: #d2d2d7;
+  --fill: #e8e8ed;
+  --blue: #0071e3;
+  --blue-2: #2997ff;
+  --green: #34c759;
+  --red: #ff3b30;
+  --pink: #ff2d55;
+  --orange: #ff9f0a;
+  --yellow: #ffd60a;
+  --purple: #af52de;
+  --indigo: #5e5ce6;
+  --teal: #30b0c7;
+  --card-shadow: 0 2px 6px rgba(0,0,0,.04), 0 18px 50px rgba(0,0,0,.10);
+}
+
+html, body { margin: 0; padding: 0; background: var(--bg); }
+* { box-sizing: border-box; }
+#root {
+  position: relative; overflow: hidden;
+  width: 1080px; height: 1920px;
+  background: var(--bg);
+  font-family: var(--font); color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+.abs { position: absolute; }
+.center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.icon svg { width: 100%; height: 100%; display: block; }
+.card { background: #fff; border-radius: 36px; box-shadow: var(--card-shadow); }

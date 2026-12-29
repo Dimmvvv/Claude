@@ -1,0 +1,18 @@
+{
+  "type": "translate",
+  "episode": "emily",
+  "duration": 7,
+  "image": "work/em77/abstract.png",
+  "sel": [
+    "5:2-6:13"
+  ],
+  "ru": [
+    "После начала романа с руководителем заработок подчинённого растёт в среднем на 6 %, а после расставания резко падает на 18 %."
+  ],
+  "source": "NBER, Working Paper 34346, 2025",
+  "font": "arial",
+  "card_w": 0.9,
+  "hl_time": 1.05,
+  "pause": 0.18,
+  "ru_time": 1.3
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- 05 · Cover carousel — три карточки, центральная крупнее; каждые 1.26 с ряд сдвигается, боковая выезжает в центр.
+     Motion-faithful, Apple restyle. Edit ITEMS. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: var(--bg-soft); }
+  .stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: scale(1.3); } /* общий масштаб сцены */
+  .c { position: absolute; left: -200px; top: -250px; width: 400px; height: 500px; border-radius: 56px; background: #fff;
+       box-shadow: 0 2px 8px rgba(0,0,0,.05), 0 30px 70px rgba(0,0,0,.12);
+       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 42px; }
+  .c .ic { width: 200px; height: 200px; border-radius: 50px; display: grid; place-items: center; }
+  .c .ic .icon { width: 116px; height: 116px; color: #fff; }
+  .c b { font-size: 46px; font-weight: 600; letter-spacing: -0.6px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1080" data-height="1920">
+  <div class="stage" id="stage"></div>
+</div>
+<script>
+  const ITEMS = [
+    ['Музыка',  'music',  'linear-gradient(150deg,#ff6482,#ff2d55)'],
+    ['Фото',    'camera', 'linear-gradient(150deg,#5ac8fa,#0071e3)'],
+    ['Заметки', 'pencil', 'linear-gradient(150deg,#ffd60a,#ff9f0a)'],
+    ['Видео',   'play',   'linear-gradient(150deg,#bf5af2,#5e5ce6)'],
+  ];
+  const stage = document.getElementById('stage');
+  const cards = ITEMS.map(([name, ic, bg]) => {
+    const c = document.createElement('div'); c.className = 'c';
+    c.innerHTML = `<div class="ic" style="background:${bg}"><span class="icon" data-icon="${ic}"></span></div><b>${name}</b>`;
+    stage.appendChild(c); return c;
+  });
+  fillIcons();
+  // slots: -1 left, 0 centre, 1 right, 2 hidden (behind centre)
+  const SLOT = {
+    '-1': { x: -330, scale: .74, opacity: .55, zIndex: 1 },
+     '0': { x: 0,    scale: 1.0, opacity: 1,   zIndex: 3 },
+     '1': { x: 330,  scale: .74, opacity: .55, zIndex: 1 },
+     '2': { x: 0,    scale: .5,  opacity: 0,   zIndex: 0 },
+  };
+  let slots = [0, 1, 2, -1];                       // item i in slot
+  const tl = gsap.timeline({ paused: true });
+  cards.forEach((c, i) => tl.set(c, SLOT[slots[i]], 0));
+  // Reference: step every ~1.26 s starting at 0.55 s, each move ~0.45 s, items travel left → centre → right
+  const STEPS = [0.55, 1.81, 3.07, 4.33, 5.59 - 0.2];
+  STEPS.forEach(t => {
+    slots = slots.map(s => (s === 2 ? -1 : s === 1 ? 2 : s + 1));
+    cards.forEach((c, i) => {
+      const s = SLOT[slots[i]];
+      tl.set(c, { zIndex: s.zIndex === 3 ? 4 : s.zIndex }, t)
+        .to(c, { x: s.x, scale: s.scale, opacity: s.opacity, duration: .46, ease: 'power3.inOut' }, t);
+    });
+  });
+  tl.set({}, {}, 6);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

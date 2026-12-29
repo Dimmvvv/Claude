@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- 23 · Five stars — пять звёзд вспыхивают по очереди (33 мс шаг), в конце разлетаются с поворотом.
+     Motion-faithful, Apple restyle. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"star","type":"color","label":"Цвет звёзд","default":"#ff9f0a"},
+  {"id":"caption","type":"string","label":"Подпись","default":"4,9 · более 2 000 отзывов"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  :root { --star: #ff9f0a; }
+  .row { position: absolute; left: 0; right: 0; top: 820px; display: flex; justify-content: center; gap: 22px; }
+  .st { width: 168px; height: 168px; color: var(--star); filter: drop-shadow(0 10px 18px rgba(255,159,10,.28)); }
+  .st .icon { display: block; width: 100%; height: 100%; }
+  .cap { position: absolute; left: 0; right: 0; top: 1050px; text-align: center; font-size: 48px; font-weight: 600; color: var(--ink-2); letter-spacing: -.5px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="3" data-width="1080" data-height="1920">
+  <div class="row">
+    <div class="st"><span class="icon" data-icon="star"></span></div><div class="st"><span class="icon" data-icon="star"></span></div>
+    <div class="st"><span class="icon" data-icon="star"></span></div><div class="st"><span class="icon" data-icon="star"></span></div>
+    <div class="st"><span class="icon" data-icon="star"></span></div>
+  </div>
+  <div class="cap" id="cap" data-var-text="caption">4,9 · более 2 000 отзывов</div>
+</div>
+<script>
+  fillIcons();
+  const stars = gsap.utils.toArray('.st');
+  // Reference (ms): star i appears at 33·i, fades 0→1 over ~130 ms while scaling .7→1; exit 2470–2640 shrink + spin, left first
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo(stars, { scale: .55, opacity: 0, rotate: -25 }, { scale: 1, opacity: 1, rotate: 0, duration: .3, ease: 'back.out(2.4)', stagger: .033 }, 0)
+    .fromTo(stars, { y: 0 }, { y: -14, duration: .18, ease: 'power2.out', yoyo: true, repeat: 1, stagger: .05 }, .45)
+    .fromTo('#cap', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .4, ease: 'power3.out' }, .3)
+    .to('#cap', { opacity: 0, duration: .15 }, 2.42)
+    .to(stars, { scale: 0, rotate: 120, duration: .2, ease: 'power2.in', stagger: .03 }, 2.47)
+    .set({}, {}, 3);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

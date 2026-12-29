@@ -1,0 +1,60 @@
+{
+  "title": "Эмили в Париже",
+  "bg": "../brand/backgrounds/pill_emily_in_paris.png",
+  "characters": {
+    "Ками": {
+      "img": "work/library/emily/Ками.jpg",
+      "crop": [
+        366,
+        285,
+        281
+      ]
+    },
+    "Минди": {
+      "img": "work/library/emily/Минди.jpg",
+      "crop": [
+        320,
+        240,
+        233
+      ]
+    },
+    "Николя": {
+      "img": "work/library/emily/Николя.jpg",
+      "crop": [
+        130,
+        76,
+        75
+      ]
+    },
+    "Эмили": {
+      "img": "work/library/emily/Эмили.jpg",
+      "crop": [
+        365,
+        222,
+        222
+      ]
+    },
+    "Марчелло": {
+      "img": "work/library/emily/Марчелло.jpg",
+      "crop": [
+        370,
+        167,
+        164
+      ]
+    },
+    "Габриэль": {
+      "img": "work/library/emily/Габриэль.jpg",
+      "crop": [
+        461,
+        186,
+        186
+      ]
+    }
+  },
+  "pill": [
+    2955,
+    145,
+    3570,
+    265
+  ]
+}

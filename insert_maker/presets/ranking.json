@@ -1,0 +1,13 @@
+{
+  "type": "ranking",
+  "episode": "emily",
+  "duration": 8,
+  "image": "work/em76/table.png",
+  "source": "Hanson Search, French Salary & Benefits Guide 2026, стр. 9",
+  "steps": [
+    {
+      "t": 2.55,
+      "sel": "7:1-7:-1"
+    }
+  ]
+}

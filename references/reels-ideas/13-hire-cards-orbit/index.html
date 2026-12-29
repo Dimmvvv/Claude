@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- 13 · Hire → cards → orbit — карточка «Монтажёр» собирается, курсор жмёт «Нанять», карточка улетает с поворотом,
+     4 карточки-отзыва переворачиваются по очереди, затем орбита с точками, наезд камеры и подписи, бегущие по дуге.
+     Motion-faithful, Apple restyle (светлый фон). -->
+<html lang="ru" data-composition-variables='[
+  {"id":"b1","type":"string","label":"Бренд, часть 1","default":"Stu"},
+  {"id":"b2","type":"string","label":"Бренд, часть 2 (цветная)","default":"dio"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  #root { background: linear-gradient(180deg, #f5f5f7 0%, #ecebf7 100%); }
+  .frame { position: absolute; left: 50%; top: 900px; border-radius: 80px; background: rgba(255,255,255,.35); transform: translate(-50%,-50%); }
+  .cam { position: absolute; left: 540px; top: 900px; width: 0; height: 0; perspective: 1600px; }
+  .hire { position: absolute; left: -380px; top: -250px; width: 760px; height: 500px; }
+  .hire .bg { position: absolute; inset: 0; background: #fff; border-radius: 52px; box-shadow: 0 2px 8px rgba(0,0,0,.05), 0 30px 80px rgba(60,50,140,.16); }
+  .av { position: absolute; left: 50px; top: 50px; width: 160px; height: 160px; border-radius: 50%; display: grid; place-items: center;
+        background: linear-gradient(150deg, #c9c3ff, #8e82ff); color: #fff; }
+  .av .icon { width: 60%; height: 60%; display: block; }
+  .h1 { position: absolute; left: 250px; top: 60px; font-size: 60px; font-weight: 700; letter-spacing: -1.4px; }
+  .sub { position: absolute; left: 250px; top: 140px; font-size: 30px; line-height: 1.32; color: var(--ink-2); }
+  .sub div { display: block; }
+  .hb { position: absolute; left: 50px; right: 50px; bottom: 50px; height: 96px; border-radius: 48px; background: var(--blue);
+        color: #fff; font-size: 40px; font-weight: 600; display: grid; place-items: center; }
+  .cursor { position: absolute; width: 96px; height: 96px; left: 0; top: 0; }
+  .cursor .icon { display: block; width: 100%; height: 100%; }
+  .rv { position: absolute; width: 440px; padding: 30px 34px; background: #fff; border-radius: 40px; box-shadow: 0 2px 6px rgba(0,0,0,.05), 0 24px 60px rgba(60,50,140,.14); }
+  .rv b { display: flex; align-items: center; gap: 14px; font-size: 36px; letter-spacing: -.6px; }
+  .rv b i { width: 44px; height: 44px; border-radius: 50%; display: block; }
+  .rv p { margin: 14px 0 0; font-size: 28px; line-height: 1.3; color: var(--ink-2); }
+  .rv p span { display: inline-block; white-space: pre; }
+  .orbit { position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; background: #fff; border: 3px solid rgba(0,113,227,.55);
+          box-shadow: 0 30px 90px rgba(60,50,140,.18), inset 0 0 60px rgba(0,113,227,.06); }
+  .brand { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 84px; font-weight: 700; letter-spacing: -2.5px; }
+  .brand em { font-style: normal; background: linear-gradient(90deg, #0071e3, #af52de); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .dots { position: absolute; inset: 0; }
+  .dots i { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #8fd0ff, #0071e3); box-shadow: 0 0 18px rgba(0,113,227,.55); }
+  .rot { position: absolute; left: -780px; top: 900px; width: 0; height: 0; }
+  .lab { position: absolute; left: 1200px; top: -40px; display: flex; align-items: center; gap: 34px; white-space: nowrap; }
+  .lab i { width: 80px; height: 80px; margin-left: -40px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #8fd0ff, #0071e3); box-shadow: 0 0 30px rgba(0,113,227,.5); display: block; }
+  .lab span { font-size: 86px; font-weight: 700; letter-spacing: -2px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="13" data-width="1080" data-height="1920">
+  <div class="frame" id="f1" style="width:1000px;height:760px"></div>
+  <div class="frame" id="f2" style="width:900px;height:640px;background:rgba(255,255,255,.45)"></div>
+  <div class="cam" id="cam">
+    <div class="hire" id="hire">
+      <div class="bg" id="hbg"></div>
+      <div class="av" id="av"><span class="icon" data-icon="user"></span></div>
+      <div class="h1" id="h1">Монтажёр</div>
+      <div class="sub" id="sub"><div>Новичок</div><div>Готов взяться за ваш проект</div><div>за любую оплату</div></div>
+      <div class="hb" id="hb"><span id="hbt">Нанять</span></div>
+    </div>
+    <div id="reviews"></div>
+    <div class="orbit" id="orbit"><div class="ring"></div><div class="dots" id="dots"></div>
+      <div class="brand" id="brand"><span data-var-text="b1">Stu</span><em data-var-text="b2">dio</em></div></div>
+    <div class="cursor" id="cursor"><span class="icon" data-icon="cursor"></span></div>
+  </div>
+  <div class="rot" id="r1"><div class="lab"><i></i><span>Графика</span></div></div>
+  <div class="rot" id="r2"><div class="lab"><i></i><span>YouTube</span></div></div>
+  <div class="rot" id="r3"><div class="lab"><i></i><span>Reels</span></div></div>
+</div>
+<script>
+  fillIcons();
+  const REVIEWS = [
+    ['Монтажёр 1', 'Не понимаю, как это сделать. Подскажете, как смонтировать?', -250, -190, '#ffd60a'],
+    ['Монтажёр 2', 'Отвечу через пару дней.', 260, -230, '#ff9f0a'],
+    ['Монтажёр 3', 'Дедлайн? Сделаю, как получится.', 250, 140, '#34c759'],
+    ['Монтажёр 4', 'Опыт? Друг монтировал — подойдёт?', -240, 170, '#5ac8fa'],
+  ];
+  const rvBox = document.getElementById('reviews');
+  const rvs = REVIEWS.map(([n, m, x, y, c]) => { const e = document.createElement('div'); e.className = 'rv';
+    e.style.left = (x - 220) + 'px'; e.style.top = (y - 100) + 'px';
+    e.innerHTML = `<b><i style="background:${c}"></i>${n}</b><p>${m.split(/(\s+)/).map(w => w.trim() ? `<span>${w}</span>` : w).join('')}</p>`;
+    rvBox.appendChild(e); return e; });
+  const dotsBox = document.getElementById('dots');
+  for (let i = 0; i < 5; i++) { const d = document.createElement('i'); const a = i / 5 * Math.PI * 2 - .4;
+    d.style.transform = `translate(${Math.cos(a) * 300}px, ${Math.sin(a) * 300}px)`; dotsBox.appendChild(d); }
+
+  const tl = gsap.timeline({ paused: true });
+  tl.set(['#orbit', '#cursor'], { opacity: 0 }, 0).set(rvs, { opacity: 0 }, 0).set(['#r1', '#r2', '#r3'], { opacity: 0 }, 0);
+  // A · build the card (reference 0.27–1.55 s), camera pulls back
+  tl.fromTo('#cam', { scale: 1.55, x: 260, y: 160 }, { scale: 1, x: 0, y: 0, duration: 1.0, ease: 'power3.inOut' }, .3)
+    .fromTo('#av', { scale: 0 }, { scale: 1, duration: .35, ease: 'back.out(2)' }, .27)
+    .fromTo('#hbg', { opacity: 0, scale: .92 }, { opacity: 1, scale: 1, duration: .45, ease: 'power3.out' }, .42)
+    .fromTo('#h1', { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: .4, ease: 'power3.out' }, .6)
+    .fromTo('#sub div', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .3, ease: 'power2.out', stagger: .14 }, .93)
+    .fromTo('#hb', { clipPath: 'inset(0px 282px 0px 282px round 48px)', scale: 0 }, { scale: 1, duration: .3, ease: 'back.out(2)' }, .5)
+    .to('#hb', { clipPath: 'inset(0px 0px 0px 0px round 48px)', duration: .4, ease: 'power3.out' }, .9)
+    .fromTo('#hbt', { opacity: 0 }, { opacity: 1, duration: .25 }, 1.4)
+    .fromTo(['#f1', '#f2'], { scale: .8, opacity: 0 }, { scale: 1, opacity: 1, duration: .9, ease: 'power3.out', stagger: .08 }, .4);
+  // B · cursor clicks "Нанять" (1.6–2.7 s), card flips away (3.15–3.45 s)
+  tl.fromTo('#cursor', { x: 420, y: 420, opacity: 0 }, { x: 60, y: 200, opacity: 1, duration: .6, ease: 'power3.out' }, 1.6)
+    .to('#hb', { backgroundColor: '#0077ed', duration: .15 }, 2.15)
+    .to('#hb', { scale: .95, duration: .1, ease: 'power2.out', yoyo: true, repeat: 1 }, 2.55)
+    .to('#cursor', { scale: .85, duration: .1, ease: 'power2.out', yoyo: true, repeat: 1 }, 2.55)
+    .to('#cursor', { opacity: 0, x: 140, y: 280, duration: .3 }, 2.95)
+    .to('#hire', { rotateY: -70, x: -320, opacity: 0, filter: 'blur(8px)', duration: .32, ease: 'power3.in' }, 3.15);
+  // C · review cards flip in one by one (3.40, 3.62, 3.90, 4.15 s)
+  [3.4, 3.62, 3.9, 4.15].forEach((t, i) => {
+    tl.fromTo(rvs[i], { opacity: 0, rotateY: 75, x: 140, filter: 'blur(8px)' }, { opacity: 1, rotateY: 0, x: 0, filter: 'blur(0px)', duration: .5, ease: 'power3.out' }, t)
+      .fromTo(rvs[i].querySelectorAll('p span'), { opacity: 0 }, { opacity: 1, duration: .15, stagger: .035 }, t + .3);
+  });
+  tl.fromTo('#reviews', { scale: 1 }, { scale: 1.04, duration: 2.6, ease: 'none' }, 4.0)
+    .to(rvs, { opacity: 0, scale: .9, filter: 'blur(8px)', duration: .3, ease: 'power2.in', stagger: .03 }, 6.45)
+    .to(['#f1', '#f2'], { opacity: 0, scale: 1.2, duration: .5, ease: 'power2.in' }, 6.45);
+  // D · orbit appears, dots circle it (6.6–8.5 s)
+  tl.fromTo('#orbit', { opacity: 0, scale: .55 }, { opacity: 1, scale: 1, duration: .5, ease: 'back.out(1.4)' }, 6.6)
+    .fromTo('#brand', { opacity: 0, filter: 'blur(10px)' }, { opacity: 1, filter: 'blur(0px)', duration: .5 }, 6.75)
+    .fromTo('#dots', { rotate: -40 }, { rotate: 140, duration: 6.4, ease: 'none' }, 6.6)
+    .fromTo('#dots i', { scale: 0 }, { scale: 1, duration: .35, ease: 'back.out(2)', stagger: .05 }, 6.7);
+  // E · camera rushes to the right edge of the ring (8.5–8.95 s); labels travel along the arc
+  tl.to('#cam', { scale: 4, x: -1320 * 1 + 0, duration: .5, ease: 'power3.inOut' }, 8.5)
+    .to('#dots', { opacity: 0, duration: .2 }, 8.5);
+  const LAB = [['#r1', 8.62, 9.3], ['#r2', 9.72, 10.55], ['#r3', 10.85, 99]];
+  LAB.forEach(([r, tin, tout]) => {
+    tl.fromTo(r, { rotate: 22, opacity: 0 }, { rotate: 0, opacity: 1, duration: .5, ease: 'power3.out' }, tin)
+      .fromTo(r + ' span', { filter: 'blur(8px)' }, { filter: 'blur(0px)', duration: .35 }, tin);
+    if (tout < 13) tl.to(r, { rotate: -22, opacity: 0, duration: .32, ease: 'power3.in' }, tout);
+  });
+  tl.set({}, {}, 13);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

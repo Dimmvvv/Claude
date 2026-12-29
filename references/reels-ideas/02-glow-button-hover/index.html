@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- 02 · Glow button hover — кнопка с мягким свечением гаснет, когда курсор уходит, и снова загорается при наведении.
+     Motion-faithful, Apple restyle (белый фон, синий градиент). -->
+<html lang="ru" data-composition-variables='[
+  {"id":"label","type":"string","label":"Текст кнопки","default":"Создать сайт"},
+  {"id":"blue","type":"color","label":"Цвет кнопки","default":"#0071e3"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  .stage { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .glow { position: absolute; left: -380px; top: -220px; width: 760px; height: 440px; border-radius: 50%;
+          background: radial-gradient(closest-side, rgba(41,151,255,.55), rgba(0,113,227,.22) 55%, rgba(0,113,227,0) 100%);
+          filter: blur(30px); }
+  .btn { position: absolute; left: -300px; top: -78px; width: 600px; height: 156px; border-radius: 78px; overflow: hidden; }
+  .btn .on, .btn .off { position: absolute; inset: 0; border-radius: 78px; display: flex; align-items: center; justify-content: center; gap: 22px;
+          font-size: 50px; font-weight: 600; letter-spacing: -0.5px; }
+  .btn .on { background: linear-gradient(180deg, #47a8ff 0%, var(--blue) 70%); color: #fff;
+          box-shadow: inset 0 2px 0 rgba(255,255,255,.45), inset 0 -6px 16px rgba(0,40,120,.25); }
+  .btn .off { background: var(--fill); color: var(--ink-3); }
+  .btn .icon { width: 50px; height: 50px; }
+  .shine { position: absolute; top: 0; bottom: 0; left: -40%; width: 30%;
+           background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.45), rgba(255,255,255,0)); transform: skewX(-18deg); }
+  .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--blue-2); }
+  .cursor { position: absolute; width: 84px; height: 84px; left: 150px; top: 20px; }
+  .cursor .icon { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="6.15" data-width="1080" data-height="1920">
+  <div class="stage">
+    <div id="dots"></div>
+    <div class="glow" id="glow"></div>
+    <div class="btn" id="btn">
+      <div class="off"><span class="icon" data-icon="sparkle"></span><span data-var-text="label">Создать сайт</span></div>
+      <div class="on" id="on"><span class="icon" id="spark" data-icon="sparkle"></span><span data-var-text="label">Создать сайт</span><div class="shine" id="shine"></div></div>
+    </div>
+    <div class="cursor" id="cursor"><span class="icon" id="hand" data-icon="hand"></span><span class="icon" id="arrow" data-icon="cursor"></span></div>
+  </div>
+</div>
+<script>
+  fillIcons();
+  // Floating particles (seeded, deterministic)
+  const dotsBox = document.getElementById('dots');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const dots = [];
+  for (let i = 0; i < 22; i++) {
+    const d = document.createElement('div'); d.className = 'dot';
+    d.style.left = (rnd() * 900 - 450) + 'px'; d.style.top = (rnd() * 700 - 350) + 'px';
+    d.style.width = d.style.height = (4 + rnd() * 6) + 'px';
+    dotsBox.appendChild(d); dots.push([d, rnd()]);
+  }
+  // Reference: glow on 0–1.95 s, off 1.95→2.30 s, cursor leaves; back on 3.78→4.10 s
+  const tl = gsap.timeline({ paused: true });
+  const D = 6.15;
+  dots.forEach(([d, r]) => {
+    tl.fromTo(d, { y: 40 }, { y: -120 - r * 80, duration: D, ease: 'none' }, 0)
+      .fromTo(d, { opacity: 0 }, { opacity: .35 + r * .45, duration: .8 + r, ease: 'sine.out' }, r * .6);
+  });
+  tl.set('#arrow', { opacity: 0 }, 0)
+    .fromTo('#glow', { opacity: .85, scale: .96 }, { opacity: 1, scale: 1.04, duration: .95, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 0)
+    .fromTo('#shine', { xPercent: 0 }, { xPercent: 520, duration: 1.1, ease: 'power2.inOut' }, .3)
+    .fromTo('#spark', { rotate: 0, scale: 1 }, { rotate: 90, scale: 1.15, duration: .5, ease: 'power2.inOut', yoyo: true, repeat: 1 }, .9)
+    // hover out
+    .to('#on', { opacity: 0, duration: .32, ease: 'power2.out' }, 1.95)
+    .to('#glow', { opacity: 0, scale: .9, duration: .35, ease: 'power2.out' }, 1.95)
+    .to('#dots', { opacity: 0, duration: .35 }, 1.95)
+    .to('#cursor', { x: 18, y: 70, duration: .28, ease: 'power2.out' }, 2.0)
+    .set('#hand', { opacity: 0 }, 2.05).set('#arrow', { opacity: 1 }, 2.05)
+    // hover in
+    .to('#cursor', { x: 0, y: 0, duration: .22, ease: 'power2.out' }, 3.62)
+    .set('#hand', { opacity: 1 }, 3.78).set('#arrow', { opacity: 0 }, 3.78)
+    .to('#on', { opacity: 1, duration: .32, ease: 'power2.out' }, 3.78)
+    .fromTo('#glow', { opacity: 0, scale: .9 }, { opacity: 1, scale: 1.04, duration: .4, ease: 'power2.out' }, 3.78)
+    .to('#dots', { opacity: 1, duration: .4 }, 3.78)
+    .fromTo('#btn', { scale: 1 }, { scale: 1.03, duration: .18, ease: 'power2.out', yoyo: true, repeat: 1 }, 3.78)
+    .fromTo('#shine', { xPercent: 0 }, { xPercent: 520, duration: 1.1, ease: 'power2.inOut' }, 4.3)
+    .fromTo('#spark', { rotate: 0, scale: 1 }, { rotate: 90, scale: 1.15, duration: .5, ease: 'power2.inOut', yoyo: true, repeat: 1 }, 4.9)
+    .set({}, {}, D);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

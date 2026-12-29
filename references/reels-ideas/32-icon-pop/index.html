@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- 32 · Icon pop — круг вырастает из точки с перелётом, глиф внутри — с задержкой; в конце обратно в точку.
+     Motion-faithful; логотип заменён на нейтральную кнопку Play. -->
+<html lang="ru" data-composition-variables='[
+  {"id":"disc","type":"color","label":"Цвет круга","default":"#0a84ff"}
+]'>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/apple.css">
+<script src="../shared/icons.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  :root { --disc: #0a84ff; }
+  .disc { position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px; border-radius: 50%;
+          background: radial-gradient(circle at 35% 30%, #5ac8fa, var(--disc) 60%); box-shadow: 0 40px 90px rgba(10,132,255,.35);
+          display: grid; place-items: center; }
+  .g { width: 250px; height: 250px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--disc); }
+  .g .icon { display: block; width: 130px; height: 130px; margin-left: 14px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="3" data-width="1080" data-height="1920">
+  <div class="disc" id="disc"><div class="g" id="g"><span class="icon" data-icon="play"></span></div></div>
+</div>
+<script>
+  fillIcons();
+  // Reference (ms): disc 33→230 grows to ~1.05 then settles by 400; glyph 133→400; exit 2650→2950 glyph first, disc after
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#disc', { scale: 0 }, { scale: 1, duration: .42, ease: 'back.out(1.7)' }, .03)
+    .fromTo('#g', { scale: 0 }, { scale: 1, duration: .3, ease: 'back.out(2)' }, .13)
+    .to('#g', { scale: 0, duration: .16, ease: 'power2.in' }, 2.62)
+    .to('#disc', { scale: 0, duration: .26, ease: 'back.in(1.6)' }, 2.68)
+    .set({}, {}, 3);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>

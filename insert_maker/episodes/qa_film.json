@@ -1,0 +1,13 @@
+{
+  "title": "Проверка нового фильма",
+  "bg": "../brand/backgrounds/pill_show_qa_film.png",
+  "pill": [
+    280,
+    150,
+    1155,
+    261
+  ],
+  "characters": {},
+  "assets": {},
+  "fps": 30
+}

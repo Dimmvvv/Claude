@@ -1,0 +1,7 @@
+{
+  "type":"slideshow","episode":"emily","duration":4,
+  "images":["work/em80/a.png","work/em80/b.png","work/em80/c.png"],
+  "starts":[0,0.94,1.84],"transition":0.34,
+  "marks":[[2.44,0.68,[280,410,1040,503]]],
+  "source":"Explora Journeys, December 2026"
+}

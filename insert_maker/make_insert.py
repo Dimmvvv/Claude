@@ -655,11 +655,12 @@ def build(args):
     def frame(t):
         img = card_at(t)
         intro = ease_out(t / M.CARD_IN)
-        s = 0.90 + 0.05 * intro + 0.05 * (t / T)
+        fixed_card = getattr(args, "fixed_card", False)
+        s = 1.0 if fixed_card else 0.90 + 0.05 * intro + 0.05 * (t / T)
         op = ease_out(t / M.CARD_FADE)
         w2, h2 = round(cw * s), round(ch * s)
         cx = W / 2
-        cy = H * (LAY["cy"] - 0.025 * intro - 0.02 * (t / T))
+        cy = H * (LAY["cy"] - 0.045) if fixed_card else H * (LAY["cy"] - 0.025 * intro - 0.02 * (t / T))
         x0, y0 = round(cx - w2 / 2), round(cy - h2 / 2)
         out = bg.copy()
         if cap_layer is not None:
@@ -671,15 +672,18 @@ def build(args):
         if sticker:
             return frame_sticker(t, img, out)
         sw = round((cw + 2 * sh_pad) * s), round((ch + 2 * sh_pad) * s)
-        shm = shadow.resize(sw, Image.BILINEAR).point(lambda v: int(v * op))
+        # Fade the assembled fixed card as one layer. Two separate fades darken
+        # the paper during the first frames because the shadow shows through.
+        opacity = 1.0 if fixed_card else op
+        shm = shadow.resize(sw, Image.BILINEAR).point(lambda v: int(v * opacity))
         if not chroma:
             out.paste((0, 0, 0), (round(cx - sw[0] / 2), round(cy - sw[1] / 2)), shm)
         cimg = img.resize((w2, h2), Image.LANCZOS)
-        am = alpha.resize((w2, h2), Image.BILINEAR).point(lambda v: int(v * op))
+        am = alpha.resize((w2, h2), Image.BILINEAR).point(lambda v: int(v * opacity))
         out.paste(cimg, (x0, y0), am)
-        return out
+        return Image.blend(bg, out, op) if fixed_card and op < 1 else out
 
-    return frame, info, dict(t_hl=t_hl, t_ru=t_ru, ratio=ratio, shift=shift)
+    return frame, info, dict(t_hl=t_hl, t_ru=t_ru, ratio=ratio, shift=shift, card=(cw, ch), selections=hl_rects)
 
 
 # ---------------------------------------------------------------- render
@@ -695,7 +699,7 @@ def _render(t):
     return _FRAME(t).tobytes()
 
 
-def main():
+def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("image")
     ap.add_argument("--detect", action="store_true")
@@ -706,8 +710,10 @@ def main():
                     help="фон: blue/red/brown/green/beige (с плашкой), grid-<цвет> (без плашки), chroma (зелёный хромакей) или путь")
     ap.add_argument("--out")
     ap.add_argument("--duration", type=float, default=7.0)
-    ap.add_argument("--fps", type=int, default=60)
+    ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--card-w", type=float, default=None, help="ширина карточки, доля кадра (по умолчанию от формата)")
+    ap.add_argument("--fixed-card", action="store_true",
+                    help="при появлении через fade фиксирует размер и положение карточки")
     ap.add_argument("--format", choices=["long", "short"], default="long",
                     help="long — 16:9 3840×2160; short — Shorts 9:16 2160×3840 (безопасные зоны, место под субтитры)")
     ap.add_argument("--detect-mask", help="x0,y0,x1,y1[;...] — области, которые не учитывать при поиске строк (буквица)")
@@ -732,7 +738,11 @@ def main():
                     help="появления: ease — кривая с перелётом (по умолчанию), spring — пружина")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--workers", type=int, default=os.cpu_count())
-    args = ap.parse_args()
+    return ap
+
+
+def main():
+    args = parser().parse_args()
     set_format(args.format)
     stem = os.path.splitext(args.image)[0]
 
@@ -773,7 +783,9 @@ def main():
             ff.stdin.write(buf)
             if i % 60 == 0:
                 print(f"\r{i}/{n}", end="", flush=True)
-    ff.stdin.close(); ff.wait()
+    ff.stdin.close()
+    if ff.wait():
+        sys.exit("Ошибка кодирования FFmpeg")
     print(f"\r{n}/{n} -> {out}")
 
 

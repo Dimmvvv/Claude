@@ -1,0 +1,15 @@
+[
+ ["tax","Эмили · Расчёт зарплаты","work/em76/new_final.mp4","work/em76/update.py","presets/calculator.json",5.4],
+ ["salary","Эмили · Строка таблицы","work/em76/table_final.mp4","work/em76/update.py","presets/salary.json",5],
+ ["pay","Эмили · Две суммы Barclays","work/em78/pay_final.mp4","work/em78/bank.py","presets/highlight.json",7.9],
+ ["job","Эмили · Заголовок вакансии","work/em78/job_final.mp4","work/em78/bank.py","work/em78/go.sh",7],
+ ["nber","Эмили · Перевод NBER","work/em77/NBER_final.mp4","make_insert.py","presets/translate.json",4.6],
+ ["ifop","Эмили · Прокрутка IFOP","work/em77/IFOP_final.mp4","make_insert.py","presets/scroll_translate.json",6.9],
+ ["ship","Эмили · Листание фотографий","work/em80/a_final.mp4","work/em80/ship.py","presets/slideshow.json",1.6],
+ ["family","Эмили · Семейное имущество","work/em81/Family.mp4","work/em81/final.py","episodes/emily.json",14.4],
+ ["book","Сумерки · Книжный разворот","../references/twilight-book/approved.mp4","../references/twilight-book/render.py","presets/book.json",3.6],
+ ["vs","Сумерки · Porsche и запчасти","work/twilight_jacob_bribe/twilight_porsche_vs_parts_vertical_5s_v2_preview.mp4","work/twilight_jacob_bribe/render_bribe_pair.py","work/twilight_jacob_bribe/render_bribe_pair.py",4.4],
+ ["forks","Сумерки · Посещаемость Форкса","work/twilight_forks_visitors/twilight_forks_visitor_timeline_animated_25s.mp4","work/twilight_forks_visitors/render_forks.py","work/twilight_forks_visitors/render_forks.py",24],
+ ["alice","Сумерки · Оверлей справа","work/twilight_alice/alice_crystal_ball_right_soft_fade_preview.mp4","work/twilight_alice/render.py","work/twilight_alice/render.py",4],
+ ["revenue","Сумерки · Столбцы выручки","work/twilight_nigc_revenue_2005/twilight_nigc_gaming_revenue_2005_fixed_9s.mp4","work/twilight_nigc_revenue_2005/render_revenue.py","work/twilight_nigc_revenue_2005/render_revenue.py",8]
+]

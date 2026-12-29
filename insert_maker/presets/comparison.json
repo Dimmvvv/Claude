@@ -1,0 +1,13 @@
+{
+  "type": "comparison",
+  "episode": "emily",
+  "duration": 5,
+  "images": [
+    "@Минди",
+    "@Николя"
+  ],
+  "labels": [
+    "Минди",
+    "Николя"
+  ]
+}
